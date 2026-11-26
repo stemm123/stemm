@@ -1,0 +1,3015 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triển Lãm Số 3D: Di Sản Lễ Hội Việt Nam - Dự Án STEM Tiểu Học</title>
+
+  <!-- Google Fonts tiếng Việt thân thiện với học sinh tiểu học -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js CDN (Phiên bản r128 ổn định) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // Cấu hình bảng màu di sản Việt Nam cho Tailwind
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Quicksand', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            son: {
+              50: '#fef2f2',
+              100: '#fee2e2',
+              500: '#dc2626',
+              600: '#b91c1c',
+              700: '#991b1b',
+              800: '#7f1d1d',
+            },
+            dong: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            },
+            giaydo: {
+              50: '#fdfaf4',
+              100: '#f8f0e0',
+              200: '#efe0c2',
+            },
+            ngoc: {
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Thiết lập font và nền giấy dó ấm áp */
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #fdfaf4;
+      background-image: radial-gradient(#e7d8bc 0.8px, transparent 0.8px);
+      background-size: 20px 20px;
+      color: #3b2314;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Quicksand', sans-serif;
+    }
+
+    /* Thanh cuộn đẹp cho thanh Tab tỉnh thành */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-track {
+      background: #f8f0e0;
+      border-radius: 999px;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: #d97706;
+      border-radius: 999px;
+    }
+
+    /* Hiệu ứng nhấp nháy cho điểm nóng 3D (Hotspot) */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .hotspot-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2.5px solid #fbbf24;
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    /* Hiệu ứng sóng nhạc truyền thống */
+    @keyframes soundWave {
+      0%, 100% { height: 25%; }
+      50% { height: 100%; }
+    }
+    .wave-bar {
+      width: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(to top, #b91c1c, #fbbf24);
+      height: 25%;
+      transition: height 0.2s ease;
+    }
+    .playing .wave-bar:nth-child(1) { animation: soundWave 0.7s ease-in-out infinite 0.0s; }
+    .playing .wave-bar:nth-child(2) { animation: soundWave 0.6s ease-in-out infinite 0.15s; }
+    .playing .wave-bar:nth-child(3) { animation: soundWave 0.8s ease-in-out infinite 0.3s; }
+    .playing .wave-bar:nth-child(4) { animation: soundWave 0.55s ease-in-out infinite 0.1s; }
+    .playing .wave-bar:nth-child(5) { animation: soundWave 0.75s ease-in-out infinite 0.25s; }
+
+    /* Con trỏ kéo xoay trên khung 3D */
+    #threeCanvasContainer {
+      cursor: grab;
+      touch-action: none;
+    }
+    #threeCanvasContainer:active {
+      cursor: grabbing;
+    }
+
+    /* Hiệu ứng xuất hiện thẻ popup mượt mà */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+
+    /* Họa tiết viền di sản */
+    .heritage-header {
+      background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 55%, #b45309 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. THANH HEADER TRÊN CÙNG ==================== -->
+  <header class="heritage-header text-white shadow-lg border-b-4 border-dong-400 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Logo & Tên triển lãm -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-dong-400/20 border-2 border-dong-400 flex items-center justify-center shadow-inner shrink-0">
+          <!-- Biểu tượng Trống đồng / Hoa sen cách điệu -->
+          <svg class="w-7 h-7 text-dong-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C9.5 5.5 7 8 7 11.5C7 14.5 9.2 16.5 12 16.5C14.8 16.5 17 14.5 17 11.5C17 8 14.5 5.5 12 2ZM4.5 9.5C3.5 12 4 15 6.5 16.5C8 17.4 9.7 17.5 11 17.2C8.2 16.5 6.2 14.3 6 11.5C5.9 10.6 5.2 9.9 4.5 9.5ZM19.5 9.5C18.8 9.9 18.1 10.6 18 11.5C17.8 14.3 15.8 16.5 13 17.2C14.3 17.5 16 17.4 17.5 16.5C20 15 20.5 12 19.5 9.5ZM4 19C4 18.45 4.45 18 5 18H19C19.55 18 20 18.45 20 19C20 20.1 18.5 21 12 21C5.5 21 4 20.1 4 19Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight text-amber-50">
+              Triển Lãm Số 3D: Di Sản Lễ Hội Việt Nam
+            </h1>
+            <span class="hidden md:inline-block text-[11px] font-bold uppercase tracking-wider bg-dong-400 text-son-800 px-2 py-0.5 rounded-full">
+              STEM Tiểu Học
+            </span>
+          </div>
+          <p class="text-xs text-amber-200/95 font-medium">
+            Khám phá 360° kiến trúc di tích • Lắng nghe âm nhạc 3 miền • Sưu tầm huy hiệu
+          </p>
+        </div>
+      </div>
+
+      <!-- Cụm nút công cụ bên phải -->
+      <div class="flex items-center gap-2 ml-auto">
+        <!-- Bộ đếm Huy hiệu văn hóa -->
+        <button id="btnOpenBadges" onclick="openBadgesModal()"
+          class="flex items-center gap-1.5 bg-amber-950/45 hover:bg-amber-950/70 border border-dong-400/70 px-3 py-1.5 rounded-xl transition cursor-pointer shadow-sm"
+          title="Xem bộ sưu tập Huy hiệu văn hóa">
+          <span class="text-lg">🏅</span>
+          <div class="text-left leading-tight">
+            <div class="text-[10px] uppercase tracking-wide text-amber-200 font-bold">Huy hiệu</div>
+            <div id="badgeCounterText" class="text-xs sm:text-sm font-extrabold text-dong-400">0 / 5</div>
+          </div>
+        </button>
+
+        <!-- Nút Nạp Ảnh 360° / Nhạc thật (Cho GV & Thí sinh STEM) -->
+        <button onclick="openCustomDataModal()"
+          class="flex items-center gap-1.5 bg-ngoc-600 hover:bg-ngoc-500 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl shadow transition border border-teal-300/40 cursor-pointer"
+          title="Tải ảnh 360° thực tế, dán link Street View hoặc nạp file nhạc MP3">
+          <span>📸</span>
+          <span class="hidden sm:inline">Nạp Ảnh 360° / Nhạc thật</span>
+          <span class="sm:hidden">Nạp 360°</span>
+        </button>
+
+        <!-- Nút Hướng dẫn -->
+        <button onclick="openGuideModal()"
+          class="flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl border border-white/25 transition cursor-pointer"
+          title="Hướng dẫn tham quan và trình bày STEM">
+          <span>❓</span>
+          <span class="hidden sm:inline">Hướng dẫn</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. THANH TAB TỈNH / THÀNH PHỐ ==================== -->
+  <nav class="bg-giaydo-100/95 border-b-2 border-dong-500/30 shadow-sm sticky top-[62px] sm:top-[68px] z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5">
+      <div class="flex items-center gap-2 mb-1.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-son-700 flex items-center gap-1">
+          <span>🗺️</span> Chọn Tỉnh / Thành phố để tham quan lễ hội:
+        </span>
+        <span class="hidden md:inline text-xs text-amber-800/80 font-medium">
+          (Bấm vào từng thẻ tỉnh để mở không gian 3D & âm nhạc vùng miền)
+        </span>
+      </div>
+      <!-- Danh sách Tab sinh tự động từ PROVINCE_DATA -->
+      <div id="provinceTabsContainer" class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+        <!-- Nội dung được render bằng JS -->
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== 3. NỘI DUNG CHÍNH (KHUNG 3D + THÔNG TIN + ÂM NHẠC) ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- CỘT TRÁI & GIỮA (8/12): KHÔNG GIAN THAM QUAN 3D / 360° + THANH ÂM NHẠC -->
+    <section class="lg:col-span-8 flex flex-col gap-3.5">
+
+      <!-- Khung Tham quan 3D & 360° -->
+      <div class="bg-stone-900 rounded-3xl shadow-xl border-2 border-dong-500/40 overflow-hidden flex flex-col relative">
+
+        <!-- Thanh công cụ trên cùng của khung 3D: Chuyển chế độ 3D / Ảnh 360° -->
+        <div class="bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900 px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 z-20">
+          <!-- Nút chuyển đổi 2 chế độ -->
+          <div class="inline-flex bg-stone-950/80 p-1 rounded-2xl border border-amber-500/30">
+            <button id="btnMode3D" onclick="switchViewMode('3d')"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer bg-gradient-to-r from-son-600 to-dong-600 text-white shadow">
+              <span>🏛️</span> Kiến trúc 3D tương tác
+            </button>
+            <button id="btnMode360" onclick="switchViewMode('360')"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer text-amber-100/80 hover:text-white">
+              <span>🌐</span> Ảnh 360° Thực tế (VR)
+            </button>
+          </div>
+
+          <!-- Nút điều khiển góc nhìn nhanh -->
+          <div class="flex items-center gap-1.5">
+            <button id="btnAutoRotate" onclick="toggleAutoRotate()"
+              class="px-2.5 py-1.5 rounded-xl bg-stone-700/80 hover:bg-stone-600 text-amber-100 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+              title="Bật/Tắt tự xoay 360°">
+              <span>🔄</span> <span class="hidden sm:inline">Tự xoay</span>
+            </button>
+            <button onclick="zoomCamera(-6)"
+              class="w-8 h-8 rounded-xl bg-stone-700/80 hover:bg-stone-600 text-amber-100 font-extrabold text-sm flex items-center justify-center transition cursor-pointer"
+              title="Phóng to">＋</button>
+            <button onclick="zoomCamera(6)"
+              class="w-8 h-8 rounded-xl bg-stone-700/80 hover:bg-stone-600 text-amber-100 font-extrabold text-sm flex items-center justify-center transition cursor-pointer"
+              title="Thu nhỏ">－</button>
+            <button onclick="resetCameraView()"
+              class="px-2.5 py-1.5 rounded-xl bg-stone-700/80 hover:bg-stone-600 text-amber-100 text-xs font-bold transition cursor-pointer"
+              title="Đặt lại góc nhìn ban đầu">🎯 <span class="hidden sm:inline">Góc chuẩn</span></button>
+          </div>
+        </div>
+
+        <!-- Vùng hiển thị Canvas 3D & Iframe Street View -->
+        <div class="relative w-full h-[380px] sm:h-[460px] lg:h-[500px] bg-stone-950 overflow-hidden select-none">
+
+          <!-- Canvas Three.js (Dùng cho cả Kiến trúc 3D và Quả cầu Ảnh 360°) -->
+          <div id="threeCanvasContainer" class="w-full h-full absolute inset-0"></div>
+
+          <!-- Khung nhúng Google Street View / VR360 Embed (chỉ hiện khi nạp link Embed ở chế độ 360°) -->
+          <div id="streetViewContainer" class="hidden w-full h-full absolute inset-0 z-10 bg-black">
+            <iframe id="streetViewIframe" class="w-full h-full border-0" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+
+          <!-- Lớp phủ chứa các điểm nóng 3D Hotspots chiếu tọa độ -->
+          <div id="hotspotsOverlay" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+          <!-- Nhãn địa điểm & hướng dẫn thao tác nhỏ góc trên trái -->
+          <div class="absolute top-3 left-3 z-20 pointer-events-none flex flex-col gap-1.5 max-w-[72%]">
+            <div class="inline-flex items-center gap-2 bg-stone-950/75 backdrop-blur-md text-amber-50 px-3 py-1.5 rounded-2xl border border-dong-400/40 shadow-lg">
+              <span id="viewportIcon" class="text-lg">🏯</span>
+              <div class="leading-tight">
+                <div id="viewportTitle" class="text-xs sm:text-sm font-extrabold text-dong-400">Miếu Bà Chúa Xứ Núi Sam</div>
+                <div id="viewportWaypointName" class="text-[11px] text-amber-100/90 font-semibold">Vị trí: Cổng Tam Quan</div>
+              </div>
+            </div>
+            <div id="viewportHintBadge" class="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur text-[11px] text-amber-100 px-2.5 py-1 rounded-xl w-fit">
+              <span>👆</span> Kéo để xoay 360° • Chạm vòng sáng vàng dưới đất để đi bộ • Bấm nút <b class="text-dong-400">i</b> để nghe thuyết minh
+            </div>
+          </div>
+
+          <!-- Banner thông báo trong chế độ 360° nếu đang dùng ảnh 360° mô phỏng mặc định -->
+          <div id="vrDemoBanner" class="hidden absolute top-3 right-3 z-20 max-w-[230px] sm:max-w-xs bg-ngoc-800/90 backdrop-blur-md text-white p-2.5 rounded-2xl border border-teal-300/50 shadow-lg text-xs">
+            <div class="font-extrabold text-amber-300 flex items-center gap-1 mb-0.5">
+              <span>🌐</span> Chế độ VR Panorama 360°
+            </div>
+            <p class="text-[11px] text-teal-50 leading-snug mb-2">
+              Đang hiển thị toàn cảnh 360° mô phỏng. Để hình ảnh di tích thật 100%, hãy nạp ảnh 360° hoặc dán link Street View!
+            </p>
+            <button onclick="openCustomDataModal()"
+              class="w-full py-1.5 px-2 bg-dong-400 hover:bg-dong-500 text-son-800 font-extrabold rounded-xl text-[11px] transition cursor-pointer shadow">
+              📸 Nạp ảnh 360° / Link Street View ngay
+            </button>
+          </div>
+
+          <!-- Thẻ Popup Thông tin Điểm nóng (Hotspot Info Card) -->
+          <div id="hotspotCard" class="hidden absolute bottom-16 left-3 right-3 sm:left-auto sm:right-4 sm:w-[340px] z-30 bg-giaydo-50/95 backdrop-blur-md text-stone-800 rounded-2xl shadow-2xl border-2 border-dong-500 p-3.5 animate-pop">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span id="hotspotCardIcon" class="w-8 h-8 rounded-xl bg-son-100 text-son-700 flex items-center justify-center text-lg shrink-0">✨</span>
+                <h4 id="hotspotCardTitle" class="font-display font-extrabold text-son-700 text-sm sm:text-base leading-tight">Tên điểm nóng</h4>
+              </div>
+              <button onclick="closeHotspotCard()" class="w-7 h-7 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs flex items-center justify-center cursor-pointer shrink-0">✕</button>
+            </div>
+            <p id="hotspotCardDesc" class="text-xs sm:text-sm text-stone-700 leading-relaxed mb-3 font-medium">
+              Mô tả chi tiết...
+            </p>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-dong-500/25">
+              <button id="btnSpeakHotspot" onclick="speakCurrentHotspot()"
+                class="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-ngoc-600 to-ngoc-700 hover:from-ngoc-500 hover:to-ngoc-600 text-white font-bold text-xs py-2 px-3 rounded-xl shadow transition cursor-pointer">
+                <span>🔊</span> <span id="btnSpeakLabel">Đọc thuyết minh (Tiếng Việt)</span>
+              </button>
+              <button onclick="stopSpeech()"
+                class="px-2.5 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold transition cursor-pointer"
+                title="Dừng giọng đọc">⏹️</button>
+            </div>
+          </div>
+
+          <!-- Thanh điều hướng đi bộ giữa các khu vực (Minimap / Waypoints Bar) -->
+          <div id="waypointBar" class="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-center">
+            <div class="bg-stone-950/80 backdrop-blur-md border border-dong-400/40 rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full shadow-xl no-scrollbar">
+              <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wide shrink-0 hidden sm:inline pl-1">👣 Đi bộ tới:</span>
+              <div id="waypointButtonsContainer" class="flex items-center gap-1.5">
+                <!-- Nút khu vực sinh động bằng JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TRÌNH PHÁT ÂM NHẠC TRUYỀN THỐNG ==================== -->
+      <div class="bg-gradient-to-r from-giaydo-50 via-amber-50 to-giaydo-100 rounded-3xl shadow-md border-2 border-dong-500/35 p-3.5 sm:p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Thông tin âm nhạc vùng miền + Sóng nhạc -->
+          <div class="flex items-center gap-3">
+            <button id="btnToggleMusic" onclick="toggleMusic()"
+              class="w-12 h-12 rounded-2xl bg-gradient-to-br from-son-600 to-dong-600 hover:from-son-500 hover:to-dong-500 text-white shadow-lg flex items-center justify-center text-xl transition transform active:scale-95 cursor-pointer shrink-0"
+              title="Bật / Tắt âm nhạc truyền thống">
+              <span id="musicPlayIcon">▶️</span>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-son-700 bg-son-100 px-2 py-0.5 rounded-full">
+                  🎵 Âm nhạc truyền thống
+                </span>
+                <span id="musicSourceBadge" class="text-[11px] font-bold text-ngoc-700 bg-teal-100 px-2 py-0.5 rounded-full">
+                  Ngũ cung mô phỏng
+                </span>
+              </div>
+              <h3 id="musicTitle" class="font-display font-extrabold text-stone-800 text-sm sm:text-base mt-0.5">
+                Nhạc lễ Nam Bộ & Đờn ca tài tử
+              </h3>
+              <p id="musicSubtitle" class="text-xs text-stone-600 font-medium">
+                Giai điệu đàn tranh, đàn kìm và tiếng song lang êm dịu
+              </p>
+            </div>
+          </div>
+
+          <!-- Sóng nhạc + Chỉnh âm lượng + Nạp MP3 nhanh -->
+          <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-dong-500/20">
+            <!-- Hiệu ứng sóng nhạc -->
+            <div id="musicVisualizer" class="flex items-end gap-1 h-7 px-2 py-1 bg-amber-100/80 rounded-xl border border-dong-400/40">
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+            </div>
+
+            <!-- Thanh chỉnh âm lượng -->
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">🔉</span>
+              <input id="volumeSlider" type="range" min="0" max="100" value="65" oninput="updateVolume(this.value)"
+                class="w-20 sm:w-24 accent-son-600 cursor-pointer" title="Điều chỉnh âm lượng" />
+            </div>
+
+            <!-- Nút nạp nhanh MP3 thật -->
+            <button onclick="openCustomDataModal('audio')"
+              class="text-xs font-bold text-son-700 hover:text-son-800 bg-white hover:bg-son-50 border border-son-600/30 px-2.5 py-1.5 rounded-xl transition cursor-pointer shrink-0"
+              title="Tải lên file nhạc MP3 truyền thống thu âm thật">
+              📂 Nạp MP3
+            </button>
+          </div>
+        </div>
+        <!-- Thẻ Audio HTML5 ẩn để phát file MP3/URL do người dùng nạp -->
+        <audio id="customAudioPlayer" loop class="hidden"></audio>
+      </div>
+    </section>
+
+    <!-- CỘT PHẢI (4/12): THẺ THÔNG TIN LỄ HỘI & TRẠM ĐỐ VUI STEM -->
+    <aside class="lg:col-span-4 flex flex-col gap-3.5">
+
+      <!-- Thẻ thông tin Lễ hội tiêu biểu -->
+      <div class="bg-white/95 rounded-3xl shadow-lg border-2 border-dong-500/35 overflow-hidden flex flex-col">
+        <!-- Dải tiêu đề thẻ -->
+        <div class="bg-gradient-to-r from-son-700 to-dong-600 px-4 py-3 text-white">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="infoRegionBadge" class="text-[11px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+              Miền Nam • An Giang
+            </span>
+            <span id="infoEarnedBadge" class="hidden text-[11px] font-extrabold bg-dong-400 text-son-800 px-2.5 py-0.5 rounded-full shadow">
+              ✅ Đã nhận Huy hiệu
+            </span>
+          </div>
+          <h2 id="infoFestivalName" class="font-display text-lg sm:text-xl font-extrabold leading-snug">
+            Lễ hội Vía Bà Chúa Xứ Núi Sam
+          </h2>
+        </div>
+
+        <!-- Nội dung chi tiết dễ hiểu cho tiểu học -->
+        <div class="p-4 flex flex-col gap-3">
+          <!-- Thẻ UNESCO nếu có -->
+          <div id="infoUnescoBox" class="bg-gradient-to-r from-teal-50 to-emerald-50 border border-ngoc-500/40 rounded-2xl p-2.5 flex items-start gap-2">
+            <span class="text-lg shrink-0">🌟</span>
+            <div class="text-xs text-ngoc-800 leading-snug">
+              <div class="font-extrabold uppercase tracking-wide text-[10px] text-ngoc-700">Di sản Thế giới UNESCO</div>
+              <div id="infoUnescoText" class="font-bold">Di sản Văn hóa Phi vật thể Đại diện của Nhân loại (2024)</div>
+            </div>
+          </div>
+
+          <!-- Thông số Thời gian & Địa điểm -->
+          <div class="grid grid-cols-1 gap-2 text-xs sm:text-sm">
+            <div class="bg-giaydo-50 rounded-2xl p-2.5 border border-giaydo-200 flex items-start gap-2.5">
+              <span class="text-base shrink-0">📅</span>
+              <div>
+                <span class="font-extrabold text-son-700">Thời gian:</span>
+                <span id="infoTime" class="text-stone-700 font-semibold ml-1">22 – 27 tháng 4 âm lịch</span>
+              </div>
+            </div>
+            <div class="bg-giaydo-50 rounded-2xl p-2.5 border border-giaydo-200 flex items-start gap-2.5">
+              <span class="text-base shrink-0">📍</span>
+              <div>
+                <span class="font-extrabold text-son-700">Địa điểm:</span>
+                <span id="infoLocation" class="text-stone-700 font-semibold ml-1">Phường Núi Sam, TP. Châu Đốc, An Giang</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nét đặc sắc (Viết ngắn gọn cho học sinh tiểu học) -->
+          <div class="bg-amber-50/70 rounded-2xl p-3 border border-dong-400/30">
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="font-display font-extrabold text-son-700 text-sm flex items-center gap-1.5">
+                <span>📖</span> Nét đặc sắc cần nhớ
+              </h3>
+              <button onclick="speakFestivalSummary()"
+                class="text-xs font-bold text-ngoc-700 hover:text-ngoc-800 bg-teal-100/80 hover:bg-teal-200/70 px-2 py-1 rounded-lg transition cursor-pointer flex items-center gap-1"
+                title="Đọc tóm tắt lễ hội">
+                <span>🔊</span> Nghe đọc
+              </button>
+            </div>
+            <p id="infoSummary" class="text-xs sm:text-sm text-stone-700 leading-relaxed font-medium">
+              Tóm tắt lễ hội...
+            </p>
+          </div>
+
+          <!-- Danh sách điểm nhấn khám phá trong không gian 3D -->
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2 flex items-center gap-1">
+              <span>🔍</span> Điểm nhấn trong mô hình 3D (Bấm để xem):
+            </h4>
+            <div id="hotspotQuickList" class="grid grid-cols-2 gap-1.5">
+              <!-- Danh sách nút nhanh tới từng Hotspot -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thẻ Trạm Đố Vui STEM & Sưu tầm Huy hiệu -->
+      <div class="bg-gradient-to-br from-amber-100 via-dong-50 to-orange-100 rounded-3xl shadow-md border-2 border-dong-500 p-4 relative overflow-hidden">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-dong-500 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
+            🏆
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-son-700 bg-white/80 px-2 py-0.5 rounded-full">
+              Trạm Đố Vui STEM
+            </span>
+            <h3 class="font-display font-extrabold text-son-800 text-base leading-tight mt-0.5">
+              Thử tài Khám phá Di sản!
+            </h3>
+          </div>
+        </div>
+        <p class="text-xs sm:text-sm text-stone-700 font-medium mb-3 leading-snug">
+          Con đã đi dạo một vòng trong không gian 3D chưa? Hãy trả lời đúng <b>2 câu hỏi nhỏ</b> để nhận ngay <b id="quizBadgePreviewName" class="text-son-700">Huy hiệu Hoa Sen Núi Sam</b> nhé!
+        </p>
+        <button onclick="openQuizModal()"
+          class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-son-600 to-dong-600 hover:from-son-500 hover:to-dong-500 text-white font-display font-extrabold text-sm sm:text-base shadow-lg transition transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer flex items-center justify-center gap-2">
+          <span>🎯</span> Bắt đầu Thử tài Khám phá
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Chân trang ngắn gọn -->
+  <footer class="text-center py-3 px-4 text-xs text-stone-500 font-semibold border-t border-dong-500/20 bg-giaydo-100/70 mt-4">
+    Dự án STEM Tiểu học • Triển Lãm Số 3D Di Sản Lễ Hội Việt Nam • Xây dựng bằng HTML5, Three.js & Web Audio API
+  </footer>
+
+  <!-- ==================== CÁC CỬA SỔ MODAL (KHÔNG DÙNG ALERT) ==================== -->
+
+  <!-- 1. MODAL MINI-QUIZ ĐỐ VUI NHẬN HUY HIỆU -->
+  <div id="quizModal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-giaydo-50 w-full max-w-lg rounded-3xl shadow-2xl border-4 border-dong-400 overflow-hidden animate-pop">
+      <div class="heritage-header px-5 py-3.5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🎯</span>
+          <h3 id="quizModalTitle" class="font-display font-extrabold text-base sm:text-lg">Thử tài Khám phá</h3>
+        </div>
+        <button onclick="closeModal('quizModal')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="quizModalBody" class="p-5 max-h-[75vh] overflow-y-auto">
+        <!-- Câu hỏi render bằng JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL BỘ SƯU TẬP HUY HIỆU VĂN HÓA -->
+  <div id="badgesModal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-giaydo-50 w-full max-w-2xl rounded-3xl shadow-2xl border-4 border-dong-400 overflow-hidden animate-pop">
+      <div class="heritage-header px-5 py-3.5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🏅</span>
+          <div>
+            <h3 class="font-display font-extrabold text-base sm:text-lg leading-tight">Bộ Sưu Tập Huy Hiệu Văn Hóa</h3>
+            <p class="text-xs text-amber-200">Hoàn thành trạm đố vui ở mỗi tỉnh để mở khóa đủ 5 huy hiệu!</p>
+          </div>
+        </div>
+        <button onclick="closeModal('badgesModal')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="badgesGrid" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[70vh] overflow-y-auto">
+        <!-- Danh sách huy hiệu render bằng JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL NẠP ẢNH 360° / STREET VIEW / NHẠC MP3 THẬT -->
+  <div id="customDataModal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl border-4 border-ngoc-600 overflow-hidden animate-pop">
+      <div class="bg-gradient-to-r from-ngoc-700 to-ngoc-600 px-5 py-3.5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📸</span>
+          <div>
+            <h3 class="font-display font-extrabold text-base sm:text-lg leading-tight">Nạp Dữ Liệu Thực Tế (Ảnh 360° & Nhạc MP3)</h3>
+            <p class="text-xs text-teal-100">Giúp bài thi STEM có hình ảnh di tích & âm thanh chuẩn xác 100%</p>
+          </div>
+        </div>
+        <button onclick="closeModal('customDataModal')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[78vh] overflow-y-auto text-sm">
+        <!-- Chọn tỉnh cần tùy chỉnh -->
+        <div class="bg-giaydo-50 p-3 rounded-2xl border border-giaydo-200">
+          <label class="block text-xs font-extrabold uppercase tracking-wide text-son-700 mb-1.5">
+            1. Chọn Tỉnh / Lễ hội muốn cập nhật:
+          </label>
+          <select id="customProvinceSelect" class="w-full p-2.5 rounded-xl border border-dong-500/40 bg-white font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-ngoc-500">
+            <!-- Options render bằng JS -->
+          </select>
+        </div>
+
+        <!-- Phần nạp Ảnh 360° / Google Street View -->
+        <div class="bg-teal-50/60 p-3.5 rounded-2xl border border-ngoc-500/30 space-y-3">
+          <div class="font-display font-extrabold text-ngoc-800 flex items-center gap-1.5">
+            <span>🌐</span> 2. Hình ảnh 360° thực tế (Chọn 1 trong 2 cách)
+          </div>
+
+          <!-- Cách A: Tải ảnh 360° từ máy tính -->
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">
+              Cách A: Tải file ảnh toàn cảnh 360° (Equirectangular .JPG / .PNG) từ máy tính:
+            </label>
+            <input id="inputPanoramaFile" type="file" accept="image/*"
+              class="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-ngoc-600 file:text-white hover:file:bg-ngoc-700 cursor-pointer bg-white rounded-xl border border-stone-200 p-1" />
+          </div>
+
+          <!-- Cách B: Dán link Google Maps Street View Embed -->
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">
+              Cách B: Hoặc dán link Google Maps Street View Embed / VR360 chính thống:
+            </label>
+            <input id="inputStreetViewUrl" type="text" placeholder="Dán mã <iframe> hoặc URL https://www.google.com/maps/embed?..."
+              class="w-full p-2.5 rounded-xl border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-ngoc-500 bg-white" />
+            <p class="text-[11px] text-stone-500 mt-1 leading-snug">
+              💡 <b>Mẹo lấy nhanh:</b> Mở Google Maps → Tìm <i>"Miếu Bà Chúa Xứ"</i> → Thả hình người màu vàng vào sân miếu → Bấm dấu 3 chấm (⋮) → <b>Chia sẻ hoặc nhúng hình ảnh</b> → Tab <b>Nhúng bản đồ</b> → Sao chép mã và dán vào đây!
+            </p>
+          </div>
+        </div>
+
+        <!-- Phần nạp Nhạc truyền thống MP3 thật -->
+        <div class="bg-amber-50/70 p-3.5 rounded-2xl border border-dong-500/35 space-y-3">
+          <div class="font-display font-extrabold text-son-700 flex items-center gap-1.5">
+            <span>🎵</span> 3. Âm nhạc truyền thống thật (.MP3 / .WAV)
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">
+              Tải file nhạc từ máy tính (VD: don_ca_tai_tu.mp3, cong_chieng.mp3):
+            </label>
+            <input id="inputAudioFile" type="file" accept="audio/*"
+              class="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-son-600 file:text-white hover:file:bg-son-700 cursor-pointer bg-white rounded-xl border border-stone-200 p-1" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">
+              Hoặc dán đường dẫn URL file âm thanh (.mp3):
+            </label>
+            <input id="inputAudioUrl" type="text" placeholder="https://example.com/nhac-truyen-thong.mp3"
+              class="w-full p-2.5 rounded-xl border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-son-500 bg-white" />
+          </div>
+        </div>
+
+        <!-- Nút hành động -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button onclick="resetCustomDataForSelected()"
+            class="px-3.5 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs cursor-pointer transition">
+            ↩️ Khôi phục mặc định
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button onclick="closeModal('customDataModal')"
+              class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs cursor-pointer transition">
+              Đóng
+            </button>
+            <button onclick="applyCustomData()"
+              class="px-5 py-2 rounded-xl bg-gradient-to-r from-ngoc-600 to-ngoc-700 hover:from-ngoc-500 hover:to-ngoc-600 text-white font-extrabold text-xs shadow-md cursor-pointer transition">
+              ✅ Lưu & Áp dụng ngay
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL HƯỚNG DẪN SỬ DỤNG & THUYẾT TRÌNH STEM -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-giaydo-50 w-full max-w-xl rounded-3xl shadow-2xl border-4 border-dong-400 overflow-hidden animate-pop">
+      <div class="heritage-header px-5 py-3.5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📘</span>
+          <h3 class="font-display font-extrabold text-base sm:text-lg">Hướng dẫn Tham quan & Trình bày STEM</h3>
+        </div>
+        <button onclick="closeModal('guideModal')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-sm text-stone-700">
+        <div class="bg-white p-3.5 rounded-2xl border border-dong-400/40">
+          <h4 class="font-display font-extrabold text-son-700 mb-2 flex items-center gap-1.5">
+            <span>👦👧</span> Cách tham quan dành cho Học sinh:
+          </h4>
+          <ul class="space-y-1.5 text-xs sm:text-sm list-disc pl-5">
+            <li><b>Chọn tỉnh thành:</b> Bấm vào thanh Tab phía trên để đi từ Bắc vào Nam (An Giang, Phú Thọ, Bắc Ninh, Huế, Đắk Lắk).</li>
+            <li><b>Xoay 360° & Đi bộ:</b> Kéo chuột (hoặc vuốt tay) trên màn hình để nhìn xung quanh. Chạm vào các <b>vòng tròn bước chân phát sáng</b> dưới mặt đất hoặc thanh nút <i>"👣 Đi bộ tới"</i> để tiến vào bên trong di tích.</li>
+            <li><b>Nghe thuyết minh & Âm nhạc:</b> Chạm vào biểu tượng chữ <b>"i"</b> nhấp nháy để đọc và nghe cô giáo đọc thuyết minh. Bấm nút <b>▶️</b> ở trình phát nhạc để thưởng thức nhạc cụ truyền thống từng vùng.</li>
+            <li><b>Sưu tầm Huy hiệu:</b> Bấm <i>"🎯 Bắt đầu Thử tài Khám phá"</i> để giải đố và gom đủ 5 huy hiệu văn hóa!</li>
+          </ul>
+        </div>
+
+        <div class="bg-teal-50 p-3.5 rounded-2xl border border-ngoc-500/40">
+          <h4 class="font-display font-extrabold text-ngoc-800 mb-2 flex items-center gap-1.5">
+            <span>🔬</span> 4 Yếu tố STEM nổi bật khi thuyết minh trước Ban giám khảo:
+          </h4>
+          <ul class="space-y-1.5 text-xs sm:text-sm">
+            <li><b class="text-son-700">S (Science - Khoa học):</b> Kiến thức Lịch sử - Địa lí - Giáo dục địa phương tiểu học; âm học nhạc cụ ngũ cung truyền thống; quang học góc nhìn 360°.</li>
+            <li><b class="text-ngoc-700">T (Technology - Công nghệ):</b> Công nghệ đồ họa 3D thời gian thực WebGL (Three.js), thực tế ảo Panorama 360°, tổng hợp âm thanh số (Web Audio API) và giọng nói AI (Web Speech API).</li>
+            <li><b class="text-dong-700">E (Engineering - Kỹ thuật):</b> Thiết kế kiến trúc ứng dụng dạng mô-đun (`PROVINCE_DATA`), cho phép giáo viên tự nạp ảnh 360°/MP3 thật mà không cần viết lại code.</li>
+            <li><b class="text-indigo-700">M (Mathematics - Toán học):</b> Hệ tọa độ không gian 3 chiều (X, Y, Z), góc cầu (Yaw/Pitch), phép nội suy chuyển động mượt (Lerp) và phép chiếu 3D sang 2D cho điểm nóng.</li>
+          </ul>
+        </div>
+
+        <div class="text-right">
+          <button onclick="closeModal('guideModal')"
+            class="px-5 py-2 rounded-xl bg-son-600 hover:bg-son-700 text-white font-bold text-xs cursor-pointer">
+            Đã hiểu, bắt đầu khám phá!
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO NHỎ GÓC DƯỚI PHẢI -->
+  <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 bg-stone-900 text-amber-50 px-4 py-3 rounded-2xl shadow-2xl border-2 border-dong-400 text-xs sm:text-sm font-bold flex items-center gap-2 animate-pop max-w-xs sm:max-w-sm">
+    <span id="toastIcon">✨</span>
+    <span id="toastText">Thông báo</span>
+  </div>
+
+  <!-- ==================== PHẦN MÃ NGUỒN JAVASCRIPT ==================== -->
+  <script>
+    /*************************************************************************
+     * PHẦN 1: KHO DỮ LIỆU TỈNH THÀNH & LỄ HỘI (PROVINCE_DATA)
+     * -----------------------------------------------------------------------
+     * HƯỚNG DẪN CHỈNH SỬA CHO GIÁO VIÊN / THÍ SINH THI STEM:
+     * - Bạn có thể dễ dàng thêm tỉnh mới bằng cách copy một khối đối tượng {...}
+     * - Để gắn sẵn link Google Maps Street View Embed thật, điền vào `streetViewUrl`
+     * - Để gắn sẵn link ảnh 360° (Equirectangular), điền vào `panoramaImageUrl`
+     * - Để gắn sẵn link nhạc MP3 thật, điền vào `customAudioUrl`
+     *************************************************************************/
+    const PROVINCE_DATA = [
+      {
+        id: 'angiang',
+        name: 'An Giang',
+        region: 'Miền Nam',
+        icon: '🪷',
+        festivalName: 'Lễ hội Vía Bà Chúa Xứ Núi Sam',
+        unesco: 'Di sản Văn hóa Phi vật thể Đại diện của Nhân loại (UNESCO, 2024)',
+        time: '22 – 27 tháng 4 âm lịch hằng năm (Lễ chính: đêm 23 rạng 24/4)',
+        location: 'Phường Núi Sam, TP. Châu Đốc, tỉnh An Giang',
+        summary: 'Lễ hội lớn nhất vùng đồng bằng sông Cửu Long nhằm tưởng nhớ và tôn vinh Bà Chúa Xứ – vị thần bảo hộ bình an, mùa màng tươi tốt cho nhân dân. Ngôi Miếu Bà nổi bật với kiến trúc mái hoa sen nở 3 tầng xanh ngọc tuyệt đẹp.',
+        musicTitle: 'Nhạc lễ Nam Bộ & Đờn ca tài tử',
+        musicSubtitle: 'Tiếng đàn tranh, đàn kìm réo rắt cùng nhịp song lang Nam Bộ',
+        musicStyle: 'nambo',
+        badgeName: 'Huy hiệu Hoa Sen Núi Sam',
+        badgeIcon: '🪷',
+        // Dữ liệu thực tế tùy chọn (có thể điền sẵn hoặc nạp qua nút trên giao diện)
+        panoramaImageUrl: '',
+        streetViewUrl: '',
+        customAudioUrl: '',
+        // 3 Khu vực đi bộ trong không gian 3D
+        waypoints: [
+          { id: 'wp1', name: '1. Cổng Tam Quan', camPos: [0, 3.2, 22], lookAt: [0, 3.5, 0], groundPos: [0, 0.06, 17] },
+          { id: 'wp2', name: '2. Sân Miếu & Lư Hương', camPos: [0, 2.8, 11.5], lookAt: [0, 3.8, -4], groundPos: [0, 0.06, 9] },
+          { id: 'wp3', name: '3. Chánh Điện Miếu Bà', camPos: [0, 2.6, 2.2], lookAt: [0, 2.8, -7], groundPos: [0, 0.06, 1.5] }
+        ],
+        // Các điểm nóng tương tác (tọa độ 3D x, y, z)
+        hotspots: [
+          {
+            id: 'ag_roof',
+            title: 'Mái ngói hình Hoa Sen nở 3 tầng',
+            icon: '🏯',
+            pos: [0, 9.2, -3.5],
+            desc: 'Kiến trúc Miếu Bà Chúa Xứ rất độc đáo: 3 tầng mái uốn cong lợp ngói xanh ngọc bích xếp chồng lên nhau, nhìn từ xa giống như một đóa hoa sen đang bung nở dưới chân núi Sam.'
+          },
+          {
+            id: 'ag_statue',
+            title: 'Chánh điện & Tượng Bà Chúa Xứ',
+            icon: '👑',
+            pos: [0, 3.3, -6.5],
+            desc: 'Bên trong Chánh điện tôn nghiêm đặt tượng Bà Chúa Xứ bằng đá sa thạch cổ kính, khoác áo bào thêu rồng phượng rực rỡ và đội mão vàng lấp lánh do người dân kính dâng.'
+          },
+          {
+            id: 'ag_incense',
+            title: 'Lư Hương & Nghi thức Tắm Bà',
+            icon: '🪔',
+            pos: [0, 2.1, 6.2],
+            desc: 'Vào nửa đêm ngày 23 rạng 24 tháng 4 âm lịch diễn ra nghi thức "Tắm Bà" bằng nước thơm nấu từ hoa lài, hoa ngâu và thay áo mão mới, mở đầu cho những ngày hội náo nhiệt.'
+          },
+          {
+            id: 'ag_lantern',
+            title: 'Cột sơn son & Đèn lồng lễ hội',
+            icon: '🏮',
+            pos: [4.6, 4.2, 1.8],
+            desc: 'Những hàng cột gỗ đỏ sơn son thếp vàng cùng dãy đèn lồng rực rỡ tạo nên không gian ấm cúng. Trong lễ hội còn có múa lân sư rồng và biểu diễn Đờn ca tài tử sôi nổi.'
+          }
+        ],
+        // Bộ câu hỏi Mini-Quiz STEM (2 câu)
+        quiz: [
+          {
+            question: 'Khi quan sát kiến trúc 3D của Miếu Bà Chúa Xứ Núi Sam, con thấy mái ngói 3 tầng màu xanh ngọc có hình dáng giống loài hoa nào?',
+            options: ['Hoa hồng đỏ', 'Hoa sen đang nở', 'Hoa hướng dương', 'Hoa mai vàng'],
+            correctIndex: 1,
+            explain: 'Chính xác! Mái Miếu Bà được thiết kế 3 tầng lợp ngói đại ống xanh ngọc như một đóa hoa sen đang nở rộ.'
+          },
+          {
+            question: 'Lễ hội Vía Bà Chúa Xứ Núi Sam thường diễn ra vào tháng mấy âm lịch hằng năm?',
+            options: ['Tháng Giêng âm lịch', 'Tháng 4 âm lịch', 'Tháng 8 âm lịch', 'Tháng Chạp âm lịch'],
+            correctIndex: 1,
+            explain: 'Tuyệt vời! Lễ hội diễn ra từ ngày 22 đến 27 tháng 4 âm lịch hằng năm tại Châu Đốc, An Giang.'
+          }
+        ]
+      },
+      {
+        id: 'phutho',
+        name: 'Phú Thọ',
+        region: 'Miền Bắc',
+        icon: '🥁',
+        festivalName: 'Lễ hội Đền Hùng – Giỗ Tổ Hùng Vương',
+        unesco: 'Tín ngưỡng thờ cúng Hùng Vương & Hát Xoan Phú Thọ (UNESCO)',
+        time: 'Chính lễ ngày mùng 10 tháng 3 âm lịch hằng năm',
+        location: 'Núi Nghĩa Lĩnh, TP. Việt Trì, tỉnh Phú Thọ',
+        summary: '"Dù ai đi ngược về xuôi, nhớ ngày Giỗ Tổ mùng Mười tháng Ba." Lễ hội Đền Hùng là ngày hội chung của cả dân tộc Việt Nam để tưởng nhớ công lao dựng nước của các Vua Hùng.',
+        musicTitle: 'Trống đồng Đông Sơn & Hát Xoan Phú Thọ',
+        musicSubtitle: 'Tiếng trống đồng hào hùng hòa cùng nhịp phách Hát Xoan cổ',
+        musicStyle: 'phutho',
+        badgeName: 'Huy hiệu Trống Đồng Đất Tổ',
+        badgeIcon: '🥁',
+        panoramaImageUrl: '',
+        streetViewUrl: '',
+        customAudioUrl: '',
+        waypoints: [
+          { id: 'wp1', name: '1. Cổng Đền & Bậc đá', camPos: [0, 3.0, 22], lookAt: [0, 4.2, 0], groundPos: [0, 0.06, 17] },
+          { id: 'wp2', name: '2. Sân Trống Đồng', camPos: [0, 3.5, 10.5], lookAt: [0, 4.5, -4], groundPos: [0, 0.06, 9] },
+          { id: 'wp3', name: '3. Thượng Điện uy nghi', camPos: [0, 4.2, 1.5], lookAt: [0, 4.5, -7], groundPos: [0, 0.06, 1.8] }
+        ],
+        hotspots: [
+          {
+            id: 'pt_gate',
+            title: 'Cổng Đền & Hàng trăm bậc đá cổ',
+            icon: '⛩️',
+            pos: [0, 5.2, 11.5],
+            desc: 'Để lên tới đỉnh núi Nghĩa Lĩnh dâng hương, người dân bước qua Cổng Đền uy nghi và leo hàng trăm bậc thang đá cổ rợp bóng cây đại thụ xanh mát.'
+          },
+          {
+            id: 'pt_drum',
+            title: 'Trống Đồng Đông Sơn linh thiêng',
+            icon: '🥁',
+            pos: [0, 2.4, 5.5],
+            desc: 'Trống đồng là biểu tượng rực rỡ của văn minh Văn Lang thời đại các Vua Hùng. Trên mặt trống chạm khắc ngôi sao nhiều cánh và hình ảnh chim Lạc bay lượn.'
+          },
+          {
+            id: 'pt_temple',
+            title: 'Mái đền cổ uy nghi trên đỉnh núi',
+            icon: '🏛️',
+            pos: [0, 8.8, -4.5],
+            desc: 'Ngôi đền cổ lợp ngói mũi hài đỏ sẫm, đầu đao cong vút hướng lên trời cao, nơi diễn ra lễ rước kiệu và dâng hương trang trọng trong ngày Giỗ Tổ.'
+          },
+          {
+            id: 'pt_cake',
+            title: 'Bánh chưng – Bánh giầy dâng Vua Hùng',
+            icon: '🍙',
+            pos: [3.2, 3.6, -5.5],
+            desc: 'Gắn với sự tích hoàng tử Lang Liêu, hội thi gói nấu bánh chưng (tượng trưng cho Đất) và giã bánh giầy (tượng trưng cho Trời) là nét đẹp không thể thiếu ở Đền Hùng.'
+          }
+        ],
+        quiz: [
+          {
+            question: 'Ngày Giỗ Tổ Hùng Vương diễn ra vào ngày nào âm lịch hằng năm?',
+            options: ['Mùng 1 tháng Giêng', 'Mùng 10 tháng 3 âm lịch', 'Ngày 15 tháng 8 âm lịch', 'Ngày 23 tháng Chạp'],
+            correctIndex: 1,
+            explain: 'Đúng rồi! "Nhớ ngày Giỗ Tổ mùng Mười tháng Ba" – ngày hội lớn của non sông đất nước.'
+          },
+          {
+            question: 'Hai loại bánh truyền thống gắn liền với sự tích thời Vua Hùng được dâng cúng tại Đền Hùng là gì?',
+            options: ['Bánh chưng và bánh giầy', 'Bánh tét và bánh ít', 'Bánh cốm và bánh phu thê', 'Bánh xèo và bánh khọt'],
+            correctIndex: 0,
+            explain: 'Giỏi lắm! Bánh chưng hình vuông tượng trưng cho Đất và bánh giầy hình tròn tượng trưng cho Trời.'
+          }
+        ]
+      },
+      {
+        id: 'bacninh',
+        name: 'Bắc Ninh',
+        region: 'Miền Bắc',
+        icon: '👒',
+        festivalName: 'Hội Lim – Dân ca Quan họ Bắc Ninh',
+        unesco: 'Dân ca Quan họ Bắc Ninh – Di sản Văn hóa Phi vật thể (UNESCO, 2009)',
+        time: 'Ngày 12 – 14 tháng Giêng âm lịch (Chính hội ngày 13)',
+        location: 'Đồi Lim, thị trấn Lim, huyện Tiên Du, tỉnh Bắc Ninh',
+        summary: 'Hội Lim là ngày hội mùa xuân rực rỡ sắc màu của vùng Kinh Bắc. Tại đây, các liền anh mặc áo the khăn xếp, liền chị mặc áo tứ thân đội nón quai thao cất tiếng hát Quan họ giao duyên ngọt ngào.',
+        musicTitle: 'Dân ca Quan họ Bắc Ninh',
+        musicSubtitle: 'Tiếng sáo trúc mềm mại, giai điệu Quan họ luyến láy ngọt ngào',
+        musicStyle: 'quanho',
+        badgeName: 'Huy hiệu Nón Quai Thao',
+        badgeIcon: '👒',
+        panoramaImageUrl: '',
+        streetViewUrl: '',
+        customAudioUrl: '',
+        waypoints: [
+          { id: 'wp1', name: '1. Cổng Hội & Cờ Ngũ Sắc', camPos: [0, 3.0, 21], lookAt: [0, 2.8, 0], groundPos: [0, 0.06, 16] },
+          { id: 'wp2', name: '2. Lán Hát Quan Họ', camPos: [-6.5, 2.5, 6.5], lookAt: [-1, 2.5, -2], groundPos: [-6, 0.06, 5] },
+          { id: 'wp3', name: '3. Bờ Hồ & Thuyền Rồng', camPos: [6.5, 2.8, 7.5], lookAt: [2, 1.8, -4], groundPos: [6.5, 0.06, 6] }
+        ],
+        hotspots: [
+          {
+            id: 'bn_lan',
+            title: 'Lán Hát Quan họ trên Đồi Lim',
+            icon: '⛺',
+            pos: [-5.5, 4.2, -3.5],
+            desc: 'Trên đồi Lim dựng nhiều lán tre mái lá mộc mạc. Các liền anh, liền chị ngồi bên mâm trầu têm cánh phượng, mời nước và hát đối đáp Quan họ suốt ngày hội.'
+          },
+          {
+            id: 'bn_boat',
+            title: 'Hát Quan họ trên Thuyền Rồng',
+            icon: '🐉',
+            pos: [5.5, 2.6, -4.5],
+            desc: 'Một hình ảnh vô cùng thơ mộng của Hội Lim là chiếc thuyền rồng rực rỡ trôi nhẹ giữa mặt hồ xanh biếc, vang vọng câu hát "Người ơi người ở đừng về".'
+          },
+          {
+            id: 'bn_flag',
+            title: 'Cờ Ngũ Sắc & Trò chơi dân gian',
+            icon: '🚩',
+            pos: [0, 5.8, 7.5],
+            desc: 'Những lá cờ vuông ngũ sắc tung bay trong gió xuân tạo nên không khí tưng bừng. Ngoài hát Quan họ, Hội Lim còn có đánh đu, đấu vật, bịt mắt bắt dê rất vui.'
+          },
+          {
+            id: 'bn_hat',
+            title: 'Nón Quai Thao & Áo Tứ Thân',
+            icon: '👒',
+            pos: [-3.5, 2.5, 1.5],
+            desc: 'Liền chị Quan họ duyên dáng trong tà áo tứ thân, dải yếm đào và chiếc nón ba tầm quai thao to bản – biểu tượng nét đẹp truyền thống vùng Kinh Bắc.'
+          }
+        ],
+        quiz: [
+          {
+            question: 'Trang phục truyền thống đặc trưng của các liền chị hát Quan họ ở Hội Lim là gì?',
+            options: ['Áo bà ba và khăn rằn', 'Áo tứ thân và nón quai thao', 'Váy thổ cẩm Tây Nguyên', 'Áo dài trắng'],
+            correctIndex: 1,
+            explain: 'Chuẩn xác! Hình ảnh liền chị mặc áo tứ thân, đội nón quai thao đã trở thành biểu tượng tuyệt đẹp của Bắc Ninh.'
+          },
+          {
+            question: 'Trong Hội Lim, các nghệ nhân thường biểu diễn hát Quan họ ở đâu?',
+            options: ['Chỉ ở trong phòng kín', 'Trong lán trên đồi và trên thuyền rồng giữa hồ', 'Trên sa mạc cát', 'Dưới lòng đất'],
+            correctIndex: 1,
+            explain: 'Tuyệt vời! Hát Quan họ ở lán đồi Lim và hát trên thuyền rồng giữa hồ là nét độc đáo nhất của Hội Lim.'
+          }
+        ]
+      },
+      {
+        id: 'hue',
+        name: 'Thừa Thiên Huế',
+        region: 'Miền Trung',
+        icon: '🏮',
+        festivalName: 'Lễ hội Cung đình & Điện Hòn Chén',
+        unesco: 'Quần thể Di tích Cố đô Huế & Nhã nhạc Cung đình Huế (UNESCO)',
+        time: 'Tháng 3 & tháng 7 âm lịch (và các kỳ Festival Huế)',
+        location: 'Kinh thành Huế & dòng sông Hương, Thừa Thiên Huế',
+        summary: 'Cố đô Huế nổi tiếng với kiến trúc cung đình vàng son rực rỡ, những lễ rước thuyền rồng lung linh trên sông Hương và âm hưởng trang nghiêm của Nhã nhạc Cung đình.',
+        musicTitle: 'Nhã nhạc Cung đình Huế',
+        musicSubtitle: 'Âm hưởng trang trọng với tiếng sáo, chuông biên chung và trống lễ',
+        musicStyle: 'hue',
+        badgeName: 'Huy hiệu Đèn Lồng Cố Đô',
+        badgeIcon: '🏮',
+        panoramaImageUrl: '',
+        streetViewUrl: '',
+        customAudioUrl: '',
+        waypoints: [
+          { id: 'wp1', name: '1. Cổng Ngọ Môn', camPos: [0, 3.5, 22], lookAt: [0, 4.5, 0], groundPos: [0, 0.06, 17] },
+          { id: 'wp2', name: '2. Sân Đại Triều & Đèn lồng', camPos: [0, 3.0, 10], lookAt: [0, 4.2, -5], groundPos: [0, 0.06, 8.5] },
+          { id: 'wp3', name: '3. Bến Sông Hương & Thuyền lễ', camPos: [9.5, 3.0, 6.5], lookAt: [6, 2.0, -5], groundPos: [8.5, 0.06, 5] }
+        ],
+        hotspots: [
+          {
+            id: 'hue_roof',
+            title: 'Mái ngói Hoàng Lưu Ly rực rỡ',
+            icon: '🏯',
+            pos: [0, 9.5, -4],
+            desc: 'Các cung điện ở Huế lợp ngói ống tráng men màu vàng gọi là "Hoàng lưu ly" hoặc màu xanh "Thanh lưu ly", trên nóc có hình đôi rồng chầu mặt trời cực kỳ tinh xảo.'
+          },
+          {
+            id: 'hue_lantern',
+            title: 'Đèn lồng lục giác Cung đình',
+            icon: '🏮',
+            pos: [-4.2, 4.5, 3.5],
+            desc: 'Vào các đêm lễ hội Festival Huế, hàng trăm chiếc đèn lồng khung gỗ bọc lụa vẽ hoa văn cung đình thắp sáng rực rỡ khắp sân điện và bên bờ sông Hương.'
+          },
+          {
+            id: 'hue_urn',
+            title: 'Vạc đồng – Cửu Đỉnh cổ kính',
+            icon: '⚱️',
+            pos: [0, 2.4, 5.2],
+            desc: 'Những chiếc đỉnh đồng lớn chạm khắc cảnh đẹp non sông, sản vật Việt Nam là báu vật quốc gia thể hiện trình độ đúc đồng bậc thầy của cha ông xưa.'
+          },
+          {
+            id: 'hue_river',
+            title: 'Thuyền rồng rước lễ trên Sông Hương',
+            icon: '⛵',
+            pos: [9.5, 2.4, -4.5],
+            desc: 'Trong lễ hội Điện Hòn Chén, từng đoàn thuyền rồng rực rỡ cờ hoa nối đuôi nhau trôi trên dòng sông Hương thơ mộng, vang lên tiếng hát chầu văn và nhã nhạc.'
+          }
+        ],
+        quiz: [
+          {
+            question: 'Loại hình âm nhạc truyền thống nào của Huế được UNESCO công nhận là Di sản Văn hóa Phi vật thể của Nhân loại?',
+            options: ['Nhã nhạc Cung đình Huế', 'Nhạc Pop hiện đại', 'Đờn ca tài tử', 'Hát Xoan'],
+            correctIndex: 0,
+            explain: 'Chính xác! Nhã nhạc Cung đình Huế được UNESCO vinh danh năm 2003 – là di sản phi vật thể đầu tiên của Việt Nam.'
+          },
+          {
+            question: 'Kiến trúc cung điện chính ở Cố đô Huế thường nổi bật với mái ngói lưu ly màu gì?',
+            options: ['Màu vàng rực rỡ (Hoàng lưu ly)', 'Màu tím nhạt', 'Màu hồng phấn', 'Màu đen tuyền'],
+            correctIndex: 0,
+            explain: 'Rất tinh mắt! Màu vàng Hoàng lưu ly tượng trưng cho sự uy nghiêm và rực rỡ của kiến trúc cung đình triều Nguyễn.'
+          }
+        ]
+      },
+      {
+        id: 'daklak',
+        name: 'Đắk Lắk',
+        region: 'Tây Nguyên',
+        icon: '🔥',
+        festivalName: 'Lễ hội Cồng chiêng Tây Nguyên',
+        unesco: 'Không gian Văn hóa Cồng chiêng Tây Nguyên (UNESCO, 2005)',
+        time: 'Diễn ra trong các mùa lễ hội buôn làng, rộn ràng nhất vào Tháng 3',
+        location: 'TP. Buôn Ma Thuột & các buôn làng tỉnh Đắk Lắk',
+        summary: 'Giữa đại ngàn Tây Nguyên hùng vĩ, bên ánh lửa bập bùng trước Nhà Dài Ê Đê, tiếng cồng chiêng ngân vang hòa cùng điệu múa Xoang nhịp nhàng gắn kết tình đoàn kết của cả buôn làng.',
+        musicTitle: 'Không gian Cồng chiêng Tây Nguyên',
+        musicSubtitle: 'Âm thanh cồng mẹ trầm vang hòa nhịp cùng dàn chiêng con rộn ràng',
+        musicStyle: 'taynguyen',
+        badgeName: 'Huy hiệu Cồng Chiêng Đại Ngàn',
+        badgeIcon: '🔥',
+        panoramaImageUrl: '',
+        streetViewUrl: '',
+        customAudioUrl: '',
+        waypoints: [
+          { id: 'wp1', name: '1. Cây Nêu & Cổng Buôn', camPos: [0, 3.2, 21], lookAt: [0, 3.8, 0], groundPos: [0, 0.06, 16] },
+          { id: 'wp2', name: '2. Vòng Lửa & Cồng Chiêng', camPos: [0, 2.8, 9.5], lookAt: [0, 2.4, -2], groundPos: [0, 0.06, 8] },
+          { id: 'wp3', name: '3. Nhà Dài Ê Đê', camPos: [-8, 3.2, 5.5], lookAt: [0, 3.2, -5.5], groundPos: [-6.5, 0.06, 3.5] }
+        ],
+        hotspots: [
+          {
+            id: 'dl_longhouse',
+            title: 'Nhà Dài truyền thống người Ê Đê',
+            icon: '🛖',
+            pos: [0, 4.6, -6.5],
+            desc: 'Nhà Dài là ngôi nhà sàn làm bằng gỗ tre, mái tranh dốc nghiêng vững chãi. Nhà có thể dài hàng chục mét vì mỗi khi con gái trong nhà lập gia đình, ngôi nhà lại được nối dài thêm.'
+          },
+          {
+            id: 'dl_gong',
+            title: 'Dàn Cồng Chiêng đồng thau',
+            icon: '🔔',
+            pos: [-3.8, 2.5, 1.2],
+            desc: 'Cồng có núm ở giữa cho âm thanh trầm ấm, còn Chiêng mặt phẳng cho tiếng thanh vang. Mỗi nghệ nhân đánh một chiếc tạo thành bản hòa tấu vang vọng khắp núi rừng.'
+          },
+          {
+            id: 'dl_fire',
+            title: 'Bếp lửa hồng & Vòng múa Xoang',
+            icon: '🔥',
+            pos: [0, 1.8, 1.5],
+            desc: 'Khi đêm xuống, cả buôn làng nắm tay nhau bước đều theo điệu múa Xoang uyển chuyển quanh ánh lửa trại bập bùng, cùng thưởng thức hương vị ché rượu cần truyền thống.'
+          },
+          {
+            id: 'dl_pole',
+            title: 'Cây Nêu lễ hội vươn cao',
+            icon: '🎋',
+            pos: [6.2, 6.5, 4.5],
+            desc: 'Cây Nêu bằng tre cao vút được trang trí hoa văn rực rỡ và các tua rua đan khéo léo, là cầu nối gửi lời cầu chúc mùa màng bội thu, sức khỏe đến thần linh.'
+          }
+        ],
+        quiz: [
+          {
+            question: 'Ngôi nhà sàn truyền thống nổi tiếng của đồng bào Ê Đê ở Đắk Lắk có tên gọi là gì?',
+            options: ['Nhà Dài', 'Nhà Ống', 'Nhà Bè', 'Nhà Kính'],
+            correctIndex: 0,
+            explain: 'Chính xác! Nhà Dài Ê Đê là nét kiến trúc độc đáo gắn liền với chế độ mẫu hệ và tình đoàn kết đại gia đình.'
+          },
+          {
+            question: 'Nhạc cụ di sản nổi tiếng nhất được UNESCO vinh danh ở Tây Nguyên là gì?',
+            options: ['Đàn Piano', 'Cồng chiêng Tây Nguyên', 'Kèn Saxophone', 'Đàn Guitar'],
+            correctIndex: 1,
+            explain: 'Xuất sắc! Không gian Văn hóa Cồng chiêng Tây Nguyên được UNESCO công nhận là Di sản Văn hóa Phi vật thể năm 2005.'
+          }
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * PHẦN 2: QUẢN LÝ TRẠNG THÁI ỨNG DỤNG (APP STATE)
+     *************************************************************************/
+    const appState = {
+      currentProvinceId: 'angiang',
+      viewMode: '3d', // '3d' hoặc '360'
+      currentWaypointIndex: 0,
+      autoRotate: false,
+      isMusicPlaying: false,
+      volume: 0.65,
+      earnedBadges: new Set(), // Lưu danh sách ID các tỉnh đã mở khóa huy hiệu
+      activeHotspot: null,
+      // Dữ liệu tùy chỉnh (File ảnh 360°, Link Street View, File MP3) người dùng nạp vào
+      customOverrides: {} // { angiang: { panoramaUrl, streetViewUrl, audioUrl, audioFileName } }
+    };
+
+    /*************************************************************************
+     * PHẦN 3: HỆ THỐNG THREE.JS (KHÔNG GIAN 3D + ĐI BỘ + QUẢ CẦU 360°)
+     *************************************************************************/
+    let scene, camera, renderer;
+    let sceneGroup;       // Nhóm chứa toàn bộ kiến trúc 3D của tỉnh hiện tại
+    let panoramaMesh;     // Quả cầu 3D hiển thị ảnh 360° (Equirectangular)
+    let waypointMeshes = []; // Các điểm bước chân phát sáng trên mặt đất để Raycast click
+    let animatedObjects = []; // Danh sách vật thể chuyển động (đèn lồng, thuyền, lửa, khói)
+    let raycaster = new THREE.Raycaster();
+    let pointer = new THREE.Vector2();
+
+    // Biến điều khiển Camera mượt (Yaw/Pitch + Lerp vị trí đi bộ)
+    const camCtrl = {
+      isDragging: false,
+      hasMoved: false,
+      prevX: 0,
+      prevY: 0,
+      yaw: 0,
+      pitch: 0.08,
+      targetYaw: 0,
+      targetPitch: 0.08,
+      currentPos: new THREE.Vector3(0, 3.2, 22),
+      targetPos: new THREE.Vector3(0, 3.2, 22),
+      fov: 58,
+      targetFov: 58
+    };
+
+    /**
+     * Khởi tạo bộ dựng hình Three.js
+     */
+    function initThreeJS() {
+      const container = document.getElementById('threeCanvasContainer');
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 480;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb);
+      scene.fog = new THREE.FogExp2(0xdceefb, 0.011);
+
+      camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 1000);
+      camera.position.copy(camCtrl.currentPos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Hệ thống ánh sáng ấm áp ngoài trời
+      const hemiLight = new THREE.HemisphereLight(0xfff8e7, 0x5c4732, 0.85);
+      hemiLight.position.set(0, 50, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.05);
+      dirLight.position.set(18, 30, 20);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 90;
+      const d = 28;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      // Nhóm chính chứa mô hình di tích 3D
+      sceneGroup = new THREE.Group();
+      scene.add(sceneGroup);
+
+      // Quả cầu Panorama 360° (ẩn khi ở chế độ Kiến trúc 3D)
+      const sphereGeo = new THREE.SphereGeometry(120, 48, 32);
+      sphereGeo.scale(-1, 1, 1); // Lật mặt trong ra nhìn từ tâm
+      const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      panoramaMesh = new THREE.Mesh(sphereGeo, sphereMat);
+      panoramaMesh.visible = false;
+      scene.add(panoramaMesh);
+
+      // Gắn sự kiện Chuột & Cảm ứng cho xoay 360° và chạm đi bộ
+      setupCanvasEvents(container);
+
+      // Tự động chỉnh kích thước khi xoay màn hình / resize cửa sổ
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    /**
+     * Xử lý sự kiện chuột & cảm ứng (Kéo xoay 360°, Cuộn zoom, Chạm đi bộ vào Waypoint)
+     */
+    function setupCanvasEvents(container) {
+      const onPointerDown = (clientX, clientY) => {
+        camCtrl.isDragging = true;
+        camCtrl.hasMoved = false;
+        camCtrl.prevX = clientX;
+        camCtrl.prevY = clientY;
+      };
+
+      const onPointerMove = (clientX, clientY) => {
+        if (!camCtrl.isDragging) return;
+        const dx = clientX - camCtrl.prevX;
+        const dy = clientY - camCtrl.prevY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          camCtrl.hasMoved = true;
+        }
+        camCtrl.prevX = clientX;
+        camCtrl.prevY = clientY;
+
+        // Xoay ngang (Yaw) và dọc (Pitch)
+        camCtrl.targetYaw += dx * 0.0055;
+        camCtrl.targetPitch = Math.max(-0.65, Math.min(0.75, camCtrl.targetPitch + dy * 0.0045));
+      };
+
+      const onPointerUp = (clientX, clientY) => {
+        if (!camCtrl.isDragging) return;
+        camCtrl.isDragging = false;
+
+        // Nếu người dùng click/tap nhẹ (không kéo), kiểm tra xem có bấm trúng điểm bước chân Waypoint không
+        if (!camCtrl.hasMoved && appState.viewMode === '3d') {
+          checkWaypointClick(clientX, clientY, container);
+        }
+      };
+
+      // Sự kiện chuột
+      container.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', (e) => onPointerUp(e.clientX, e.clientY));
+
+      // Cuộn chuột để phóng to / thu nhỏ
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomCamera(e.deltaY > 0 ? 4 : -4);
+      }, { passive: false });
+
+      // Sự kiện cảm ứng (Mobile / Tablet)
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length === 1) {
+          onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+      });
+    }
+
+    /**
+     * Kiểm tra bấm trúng vòng bước chân phát sáng trên mặt đất để đi bộ tới đó
+     */
+    function checkWaypointClick(clientX, clientY, container) {
+      const rect = container.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(waypointMeshes, true);
+      if (intersects.length > 0) {
+        let obj = intersects[0].object;
+        while (obj && obj.userData.waypointIndex === undefined && obj.parent) {
+          obj = obj.parent;
+        }
+        if (obj && obj.userData.waypointIndex !== undefined) {
+          moveToWaypoint(obj.userData.waypointIndex);
+        }
+      }
+    }
+
+    /**
+     * Tạo Texture từ HTML5 Canvas (Hoành phi, Hoa văn trống đồng, Cờ ngũ sắc)
+     * Giúp đồ họa sắc nét, chuẩn tiếng Việt, không bao giờ lỗi ảnh ngoài
+     */
+    function createSignTexture(text, bgColor = '#7f1d1d', textColor = '#fbbf24', borderColor = '#f59e0b') {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 42px Quicksand, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, c.height / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createDrumTopTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      [115, 90, 62, 35].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(128, 128, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      // Vẽ ngôi sao 12 cánh giữa mặt trống đồng
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const rad = i % 2 === 0 ? 34 : 15;
+        const a = (i * Math.PI) / 12;
+        const x = 128 + Math.cos(a) * rad;
+        const y = 128 + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createTileRoofTexture(baseHex, lineHex) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = lineHex;
+      ctx.lineWidth = 3;
+      for (let x = 0; x <= 128; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 128);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= 128; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(128, y);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 2);
+      return tex;
+    }
+
+    /**
+     * Tạo ảnh Panorama 360° mô phỏng sắc nét bằng Canvas cho chế độ VR khi chưa nạp ảnh thật
+     */
+    function createProceduralPanoramaTexture(province) {
+      const c = document.createElement('canvas');
+      c.width = 2048;
+      c.height = 1024;
+      const ctx = c.getContext('2d');
+
+      // Bầu trời tùy theo vùng miền
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 540);
+      if (province.id === 'daklak') {
+        skyGrad.addColorStop(0, '#1e1b4b');
+        skyGrad.addColorStop(0.55, '#7c2d12');
+        skyGrad.addColorStop(1, '#f59e0b');
+      } else if (province.id === 'hue') {
+        skyGrad.addColorStop(0, '#312e81');
+        skyGrad.addColorStop(0.6, '#9d174d');
+        skyGrad.addColorStop(1, '#fcd34d');
+      } else {
+        skyGrad.addColorStop(0, '#0284c7');
+        skyGrad.addColorStop(0.6, '#7dd3fc');
+        skyGrad.addColorStop(1, '#fef3c7');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, 2048, 540);
+
+      // Mặt đất
+      const groundGrad = ctx.createLinearGradient(0, 540, 0, 1024);
+      groundGrad.addColorStop(0, province.id === 'daklak' ? '#78350f' : '#d6b98c');
+      groundGrad.addColorStop(1, province.id === 'daklak' ? '#451a03' : '#9c7b54');
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, 540, 2048, 484);
+
+      // Vẽ dãy núi mờ phía chân trời (Núi Sam / Nghĩa Lĩnh / Tây Nguyên)
+      ctx.fillStyle = province.id === 'daklak' ? '#292524' : '#0f766e';
+      ctx.beginPath();
+      ctx.moveTo(0, 540);
+      for (let x = 0; x <= 2048; x += 64) {
+        const h = 420 + Math.sin(x * 0.008) * 55 + Math.cos(x * 0.02) * 28;
+        ctx.lineTo(x, h);
+      }
+      ctx.lineTo(2048, 540);
+      ctx.closePath();
+      ctx.fill();
+
+      // Vẽ kiến trúc chính nổi bật ở góc chính diện (giữa panorama)
+      const cx = 1024;
+      if (province.id === 'angiang') {
+        // Mái hoa sen 3 tầng xanh ngọc
+        ctx.fillStyle = '#0d9488';
+        [340, 250, 160].forEach((w, idx) => {
+          const y = 450 - idx * 55;
+          ctx.beginPath();
+          ctx.moveTo(cx - w / 2, y);
+          ctx.lineTo(cx, y - 55);
+          ctx.lineTo(cx + w / 2, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        });
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(cx - 140, 450, 280, 120);
+      } else {
+        // Mái di tích đỏ son / vàng đồng
+        ctx.fillStyle = province.id === 'hue' ? '#d97706' : '#991b1b';
+        ctx.beginPath();
+        ctx.moveTo(cx - 210, 460);
+        ctx.lineTo(cx, 330);
+        ctx.lineTo(cx + 210, 460);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(cx - 150, 460, 300, 110);
+      }
+
+      // Vẽ vòng đèn lồng xung quanh 360°
+      for (let i = 0; i < 16; i++) {
+        const lx = i * 128 + 64;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(lx, 495, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(lx - 6, 476, 12, 5);
+        ctx.fillRect(lx - 6, 511, 12, 5);
+      }
+
+      // Dòng chữ chú thích đẹp trên bầu trời toàn cảnh
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.font = 'bold 46px Quicksand, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`TOÀN CẢNH 360° • ${province.festivalName.toUpperCase()}`, cx, 235);
+      ctx.font = '600 28px Nunito, sans-serif';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('Xoay 360° tự do • Có thể nạp ảnh 360° thực tế hoặc nhúng Google Street View', cx, 285);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /**
+     * Tạo vòng tròn điểm bước chân phát sáng trên mặt đất (Waypoint 3D)
+     */
+    function createWaypointMarker(pos, index) {
+      const grp = new THREE.Group();
+      grp.position.set(pos[0], pos[1], pos[2]);
+      grp.userData = { waypointIndex: index };
+
+      // Đĩa tròn trung tâm phát sáng
+      const coreGeo = new THREE.CircleGeometry(0.85, 28);
+      coreGeo.rotateX(-Math.PI / 2);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      grp.add(core);
+
+      // Vòng viền lan tỏa ngoài
+      const ringGeo = new THREE.RingGeometry(0.95, 1.25, 32);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.y = 0.02;
+      grp.add(ring);
+
+      animatedObjects.push({ type: 'waypoint', mesh: ring, baseScale: 1, offset: index * 1.4 });
+      return grp;
+    }
+
+    /**
+     * Hàm trợ giúp tạo Cây xanh / Thông / Đèn lồng dùng chung cho các khung cảnh
+     */
+    function createTree(x, z, scale = 1, isPine = false) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22 * scale, 0.35 * scale, 2.6 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.9 })
+      );
+      trunk.position.y = 1.3 * scale;
+      trunk.castShadow = true;
+      tree.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: isPine ? 0x166534 : 0x15803d, roughness: 0.8 });
+      if (isPine) {
+        [0, 1.2, 2.2].forEach((dy, i) => {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry((1.9 - i * 0.4) * scale, 2.2 * scale, 8), leafMat);
+          cone.position.y = (2.7 + dy) * scale;
+          cone.castShadow = true;
+          tree.add(cone);
+        });
+      } else {
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7 * scale, 1), leafMat);
+        crown.position.y = 3.3 * scale;
+        crown.castShadow = true;
+        tree.add(crown);
+      }
+      tree.position.set(x, 0, z);
+      return tree;
+    }
+
+    function createLantern(x, y, z, color = 0xdc2626) {
+      const grp = new THREE.Group();
+      grp.position.set(x, y, z);
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 12, 10),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.4 })
+      );
+      body.scale.set(1, 1.25, 1);
+      grp.add(body);
+
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.5, roughness: 0.3 });
+      const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.14, 10), capMat);
+      topCap.position.y = 0.52;
+      const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.14, 10), capMat);
+      botCap.position.y = -0.52;
+      grp.add(topCap, botCap);
+
+      animatedObjects.push({ type: 'lantern', mesh: grp, offset: x * 0.7 + z });
+      return grp;
+    }
+
+    /**
+     * XÂY DỰNG KHUNG CẢNH 3D ĐẶC TRƯNG CHO TỪNG TỈNH THÀNH
+     */
+    function buildProvince3DScene(province) {
+      // Xóa sạch đối tượng cũ
+      while (sceneGroup.children.length > 0) {
+        sceneGroup.remove(sceneGroup.children[0]);
+      }
+      waypointMeshes = [];
+      animatedObjects = [];
+
+      // Thiết lập bầu trời riêng từng vùng
+      if (province.id === 'daklak') {
+        scene.background = new THREE.Color(0x2e1a36); // Hoàng hôn đại ngàn ấm áp bên lửa trại
+        scene.fog = new THREE.FogExp2(0x3b1f3b, 0.012);
+      } else if (province.id === 'hue') {
+        scene.background = new THREE.Color(0x93c5fd);
+        scene.fog = new THREE.FogExp2(0xbfdbfe, 0.01);
+      } else {
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.FogExp2(0xd8eefc, 0.0095);
+      }
+
+      // Nền đất rộng bao quanh
+      const groundColor = province.id === 'daklak' ? 0x7c3f1d : (province.id === 'bacninh' ? 0x4d7c0f : 0xc7a77a);
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(75, 48),
+        new THREE.MeshStandardMaterial({ color: groundColor, roughness: 0.95 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      sceneGroup.add(ground);
+
+      // Gọi hàm dựng kiến trúc riêng của từng địa phương
+      if (province.id === 'angiang') buildAnGiangTemple();
+      else if (province.id === 'phutho') buildPhuThoTemple();
+      else if (province.id === 'bacninh') buildBacNinhFestival();
+      else if (province.id === 'hue') buildHueCitadel();
+      else if (province.id === 'daklak') buildDakLakVillage();
+
+      // Thêm các vòng bước chân phát sáng (Waypoints) trên mặt đất
+      province.waypoints.forEach((wp, idx) => {
+        const marker = createWaypointMarker(wp.groundPos, idx);
+        sceneGroup.add(marker);
+        waypointMeshes.push(marker);
+      });
+    }
+
+    // 1. KIẾN TRÚC 3D: MIẾU BÀ CHÚA XỨ NÚI SAM (AN GIANG)
+    function buildAnGiangTemple() {
+      const jadeTex = createTileRoofTexture('#0d9488', '#115e59');
+      const jadeRoofMat = new THREE.MeshStandardMaterial({ map: jadeTex, roughness: 0.45, metalness: 0.15 });
+      const redPillarMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.25 });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc6, roughness: 0.8 });
+
+      // Sân lát gạch rộng dẫn từ Cổng Tam Quan vào Miếu
+      const courtyard = new THREE.Mesh(new THREE.BoxGeometry(20, 0.12, 34), new THREE.MeshStandardMaterial({ color: 0xd6bfa2, roughness: 0.85 }));
+      courtyard.position.set(0, 0.04, 4);
+      courtyard.receiveShadow = true;
+      sceneGroup.add(courtyard);
+
+      // Ngọn Núi Sam hùng vĩ phía sau Miếu
+      const mountain = new THREE.Mesh(
+        new THREE.ConeGeometry(28, 19, 10),
+        new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.95 })
+      );
+      mountain.position.set(-4, 8, -32);
+      sceneGroup.add(mountain);
+      const mountain2 = new THREE.Mesh(
+        new THREE.ConeGeometry(20, 14, 9),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.95 })
+      );
+      mountain2.position.set(16, 6, -30);
+      sceneGroup.add(mountain2);
+
+      // CỔNG TAM QUAN (Phía trước z = 14)
+      [-4.2, -1.6, 1.6, 4.2].forEach(px => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.6, 12), redPillarMat);
+        col.position.set(px, 2.3, 14);
+        col.castShadow = true;
+        sceneGroup.add(col);
+      });
+      const gateRoof = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.65, 1.8), jadeRoofMat);
+      gateRoof.position.set(0, 4.9, 14);
+      sceneGroup.add(gateRoof);
+      const gateTopRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.8, 4), jadeRoofMat);
+      gateTopRoof.rotation.y = Math.PI / 4;
+      gateTopRoof.position.set(0, 6.0, 14);
+      sceneGroup.add(gateTopRoof);
+
+      // Bảng hoành phi "MIẾU BÀ CHÚA XỨ"
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 1.05),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('MIẾU BÀ CHÚA XỨ') })
+      );
+      sign.position.set(0, 4.35, 14.95);
+      sceneGroup.add(sign);
+
+      // LƯ HƯƠNG ĐỒNG LỚN Ở SÂN MIẾU (z = 6.2)
+      const incenseBase = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.35, 0.6, 12), stoneMat);
+      incenseBase.position.set(0, 0.35, 6.2);
+      const incenseBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.65, 1.1, 16), goldMat);
+      incenseBowl.position.set(0, 1.2, 6.2);
+      incenseBowl.castShadow = true;
+      sceneGroup.add(incenseBase, incenseBowl);
+
+      // Khói hương bay nhẹ phía trên lư hương
+      for (let i = 0; i < 4; i++) {
+        const smoke = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22 + i * 0.05, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.38 })
+        );
+        smoke.position.set((i - 1.5) * 0.15, 2.0 + i * 0.45, 6.2);
+        sceneGroup.add(smoke);
+        animatedObjects.push({ type: 'smoke', mesh: smoke, baseY: 2.0, offset: i * 0.9 });
+      }
+
+      // CHÁNH ĐIỆN MIẾU BÀ CHÚA XỨ (z = -4)
+      // Nền tam cấp cao trang nghiêm
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(14, 1.0, 12), stoneMat);
+      podium.position.set(0, 0.5, -4);
+      podium.receiveShadow = true;
+      sceneGroup.add(podium);
+
+      // Tường sau & hai bên Chánh điện (để mở mặt trước cho học sinh nhìn rõ bên trong)
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(12, 4.8, 0.4), wallMat);
+      backWall.position.set(0, 3.4, -9.2);
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.8, 10), wallMat);
+      leftWall.position.set(-5.8, 3.4, -4.2);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.8, 10), wallMat);
+      rightWall.position.set(5.8, 3.4, -4.2);
+      sceneGroup.add(backWall, leftWall, rightWall);
+
+      // Hàng cột gỗ sơn son thếp vàng mặt tiền
+      [-4.6, -2.2, 2.2, 4.6].forEach(cx => {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.9, 14), redPillarMat);
+        pillar.position.set(cx, 3.45, 1.2);
+        pillar.castShadow = true;
+        sceneGroup.add(pillar);
+      });
+
+      // KIẾN TRÚC MÁI HOA SEN NỞ 3 TẦNG XANH NGỌC ĐẶC TRƯNG
+      const roofTiers = [
+        { radius: 9.8, height: 2.2, y: 6.8 },
+        { radius: 7.2, height: 2.1, y: 8.6 },
+        { radius: 4.6, height: 2.2, y: 10.3 }
+      ];
+      roofTiers.forEach(tier => {
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(tier.radius, tier.height, 4), jadeRoofMat);
+        roof.rotation.y = Math.PI / 4;
+        roof.position.set(0, tier.y, -4);
+        roof.castShadow = true;
+        sceneGroup.add(roof);
+
+        // Diềm vàng nổi bật giữa các tầng mái hoa sen
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(tier.radius * 1.4, 0.16, tier.radius * 1.4), goldMat);
+        trim.position.set(0, tier.y - tier.height / 2, -4);
+        sceneGroup.add(trim);
+      });
+
+      // Búp sen vàng trên chóp mái
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.4, 8), goldMat);
+      spire.position.set(0, 12.0, -4);
+      sceneGroup.add(spire);
+
+      // BÀN THỜ & TƯỢNG BÀ CHÚA XỨ TRONG CHÁNH ĐIỆN
+      const altar = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.3, 2.2), redPillarMat);
+      altar.position.set(0, 1.65, -7.2);
+      sceneGroup.add(altar);
+
+      // Tượng Bà khoác áo bào đỏ thêu vàng & đội mão vàng lấp lánh
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.0, 12), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35 }));
+      robe.position.set(0, 3.25, -7.2);
+      const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.08, 8, 18), goldMat);
+      goldTrim.rotation.x = Math.PI / 2;
+      goldTrim.position.set(0, 2.6, -7.2);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.4 }));
+      head.position.set(0, 4.35, -7.2);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 8), goldMat);
+      crown.position.set(0, 4.92, -7.2);
+      // Hào quang vàng dịu phía sau tượng Bà
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.15, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide }));
+      halo.position.set(0, 4.3, -7.65);
+      sceneGroup.add(robe, goldTrim, head, crown, halo);
+
+      // Dãy đèn lồng đỏ dọc lối vào & cây xanh
+      [-4.6, 4.6].forEach(lx => {
+        sceneGroup.add(createLantern(lx, 4.5, 1.8));
+        sceneGroup.add(createLantern(lx, 4.2, 8.5));
+      });
+      sceneGroup.add(createTree(-11, 6, 1.2), createTree(11, 6, 1.15), createTree(-12, -6, 1.3), createTree(12, -5, 1.2));
+    }
+
+    // 2. KIẾN TRÚC 3D: ĐỀN HÙNG – GIỖ TỔ HÙNG VƯƠNG (PHÚ THỌ)
+    function buildPhuThoTemple() {
+      const roofTex = createTileRoofTexture('#7f1d1d', '#450a0a');
+      const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.65 });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c2c16, roughness: 0.7 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.7, roughness: 0.3 });
+
+      // Bậc thang đá cổ đi lên núi Nghĩa Lĩnh
+      for (let i = 0; i < 8; i++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(8, 0.35, 1.6), stoneMat);
+        step.position.set(0, i * 0.25, 14 - i * 1.4);
+        step.receiveShadow = true;
+        sceneGroup.add(step);
+      }
+
+      // Cổng Đền Hùng cổ kính
+      [-3.5, 3.5].forEach(px => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.6, 1.1), new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9 }));
+        p.position.set(px, 2.3, 12.5);
+        sceneGroup.add(p);
+      });
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.2, 1.4), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
+      arch.position.set(0, 4.8, 12.5);
+      sceneGroup.add(arch);
+      const gateRoof = new THREE.Mesh(new THREE.ConeGeometry(6.8, 1.8, 4), roofMat);
+      gateRoof.rotation.y = Math.PI / 4;
+      gateRoof.position.set(0, 6.2, 12.5);
+      sceneGroup.add(gateRoof);
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 1.0),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('ĐỀN HÙNG - PHÚ THỌ') })
+      );
+      sign.position.set(0, 4.8, 13.25);
+      sceneGroup.add(sign);
+
+      // Nền sân cao đặt Trống Đồng Đông Sơn
+      const terrace = new THREE.Mesh(new THREE.BoxGeometry(20, 2.0, 20), new THREE.MeshStandardMaterial({ color: 0xbca88e, roughness: 0.85 }));
+      terrace.position.set(0, 1.0, -2);
+      terrace.receiveShadow = true;
+      sceneGroup.add(terrace);
+
+      // TRỐNG ĐỒNG ĐÔNG SƠN LỚN GIỮA SÂN (z = 5.5)
+      const drumPedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.5, 16), stoneMat);
+      drumPedestal.position.set(0, 2.25, 5.5);
+      const drumBody = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.05, 1.15, 24), bronzeMat);
+      drumBody.position.set(0, 3.05, 5.5);
+      drumBody.castShadow = true;
+      const drumTop = new THREE.Mesh(
+        new THREE.CircleGeometry(1.26, 24),
+        new THREE.MeshStandardMaterial({ map: createDrumTopTexture(), metalness: 0.5, roughness: 0.35 })
+      );
+      drumTop.rotation.x = -Math.PI / 2;
+      drumTop.position.set(0, 3.64, 5.5);
+      sceneGroup.add(drumPedestal, drumBody, drumTop);
+
+      // THƯỢNG ĐIỆN ĐỀN HÙNG UY NGHI (z = -5.5)
+      [-4.2, -1.6, 1.6, 4.2].forEach(cx => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 4.4, 12), woodMat);
+        col.position.set(cx, 4.2, -1.2);
+        sceneGroup.add(col);
+      });
+      const shrineBody = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 6.2), new THREE.MeshStandardMaterial({ color: 0xf5e6cc }));
+      shrineBody.position.set(0, 4.2, -5.5);
+      sceneGroup.add(shrineBody);
+
+      const roof1 = new THREE.Mesh(new THREE.ConeGeometry(9.2, 2.8, 4), roofMat);
+      roof1.rotation.y = Math.PI / 4;
+      roof1.position.set(0, 7.6, -4.5);
+      const roof2 = new THREE.Mesh(new THREE.ConeGeometry(6.0, 2.2, 4), roofMat);
+      roof2.rotation.y = Math.PI / 4;
+      roof2.position.set(0, 9.5, -4.5);
+      sceneGroup.add(roof1, roof2);
+
+      // Mâm Bánh chưng (xanh vuông) & Bánh giầy (trắng tròn) dâng Vua Hùng
+      const cakeTable = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.2), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+      cakeTable.position.set(3.2, 2.5, -5.5);
+      const banhChung = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.25, 0.65), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+      banhChung.position.set(2.75, 3.15, -5.5);
+      const banhGiay = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 18), new THREE.MeshStandardMaterial({ color: 0xfefce8 }));
+      banhGiay.position.set(3.65, 3.14, -5.5);
+      sceneGroup.add(cakeTable, banhChung, banhGiay);
+
+      // Rừng thông & cây cổ thụ bao quanh núi Nghĩa Lĩnh
+      [[-12, 8], [12, 8], [-14, -2], [14, -2], [-11, -12], [11, -12], [0, -16]].forEach(([x, z]) => {
+        sceneGroup.add(createTree(x, z, 1.4, true));
+      });
+    }
+
+    // 3. KIẾN TRÚC 3D: HỘI LIM – QUAN HỌ BẮC NINH
+    function buildBacNinhFestival() {
+      const bambooMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.8 });
+      const thatchMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.95 });
+
+      // Hồ nước xanh biếc bên phải đồi Lim
+      const lake = new THREE.Mesh(
+        new THREE.CircleGeometry(10.5, 36),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.25 })
+      );
+      lake.rotation.x = -Math.PI / 2;
+      lake.position.set(6.5, 0.08, -4.5);
+      sceneGroup.add(lake);
+
+      // THUYỀN RỒNG HÁT QUAN HỌ TRÊN HỒ
+      const boat = new THREE.Group();
+      boat.position.set(5.5, 0.35, -4.5);
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65, 6.2), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 3.6), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+      canopy.position.set(0, 1.8, 0);
+      const dragonHead = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.5, 6), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+      dragonHead.rotation.x = Math.PI / 3;
+      dragonHead.position.set(0, 1.0, 3.4);
+      boat.add(hull, canopy, dragonHead);
+      // Cột mui thuyền & liền chị trên thuyền
+      [[-0.85, 1.4], [0.85, 1.4], [-0.85, -1.4], [0.85, -1.4]].forEach(([bx, bz]) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+        p.position.set(bx, 1.0, bz);
+        boat.add(p);
+      });
+      sceneGroup.add(boat);
+      animatedObjects.push({ type: 'boat', mesh: boat, baseY: 0.35 });
+
+      // LÁN HÁT QUAN HỌ BÊN TRÁI (x = -5.5, z = -3.5)
+      const lanGroup = new THREE.Group();
+      lanGroup.position.set(-5.5, 0, -3.5);
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.45, 5.4), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+      floor.position.y = 0.22;
+      lanGroup.add(floor);
+      [[-3, -2.3], [3, -2.3], [-3, 2.3], [3, 2.3]].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.4, 8), bambooMat);
+        p.position.set(px, 1.8, pz);
+        lanGroup.add(p);
+      });
+      const lanRoof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.3, 4), thatchMat);
+      lanRoof.rotation.y = Math.PI / 4;
+      lanRoof.position.y = 4.4;
+      lanGroup.add(lanRoof);
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.2, 0.95),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('HỘI LIM - QUAN HỌ', '#991b1b', '#fef08a') })
+      );
+      sign.position.set(0, 3.2, 2.55);
+      lanGroup.add(sign);
+      sceneGroup.add(lanGroup);
+
+      // Tạo hình 2 liền chị áo tứ thân + Nón quai thao đặc trưng trước Lán
+      [-4.2, -2.8].forEach((sx, idx) => {
+        const person = new THREE.Group();
+        person.position.set(sx, 0, 1.5);
+        const dress = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.45, 10), new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xdb2777 : 0x7c3aed }));
+        dress.position.y = 0.72;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+        head.position.y = 1.62;
+        // Nón quai thao vành rộng
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.14, 20), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+        hat.position.y = 1.85;
+        person.add(dress, head, hat);
+        sceneGroup.add(person);
+      });
+
+      // CỔNG HỘI & CỜ NGŨ SẮC BAY PHẤP PHỚI
+      const flagColors = [0xdc2626, 0xfacc15, 0x16a34a, 0x2563eb, 0xf97316];
+      [-4.5, 0, 4.5].forEach((fx, idx) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 6.4, 8), bambooMat);
+        pole.position.set(fx, 3.2, 7.5);
+        const flag = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5, 1.5),
+          new THREE.MeshStandardMaterial({ color: flagColors[idx % flagColors.length], side: THREE.DoubleSide })
+        );
+        flag.position.set(fx + 0.8, 5.5, 7.5);
+        sceneGroup.add(pole, flag);
+        animatedObjects.push({ type: 'lantern', mesh: flag, offset: idx * 1.2 });
+      });
+
+      sceneGroup.add(createTree(-12, 4, 1.2), createTree(-11, -9, 1.3), createTree(14, 5, 1.1));
+    }
+
+    // 4. KIẾN TRÚC 3D: CỐ ĐÔ HUẾ & ĐIỆN HÒN CHÉN (THỪA THIÊN HUẾ)
+    function buildHueCitadel() {
+      const yellowRoofTex = createTileRoofTexture('#d97706', '#92400e');
+      const yellowRoofMat = new THREE.MeshStandardMaterial({ map: yellowRoofTex, roughness: 0.35, metalness: 0.25 });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.45 });
+      const brickMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.85 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.2 });
+
+      // Dòng Sông Hương thơ mộng bên phải
+      const river = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.3 })
+      );
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(14, 0.05, 0);
+      sceneGroup.add(river);
+
+      // Thuyền rồng rước lễ trên sông Hương
+      const royalBoat = new THREE.Group();
+      royalBoat.position.set(10.2, 0.32, -4.5);
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.6, 6.5), redMat);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 3.8), yellowRoofMat);
+      roof.position.set(0, 1.75, 0);
+      royalBoat.add(hull, roof);
+      sceneGroup.add(royalBoat);
+      animatedObjects.push({ type: 'boat', mesh: royalBoat, baseY: 0.32 });
+
+      // Bệ đá Ngọ Môn / Điện Thái Hòa
+      const baseWall = new THREE.Mesh(new THREE.BoxGeometry(16, 2.2, 9), brickMat);
+      baseWall.position.set(0, 1.1, -4.5);
+      sceneGroup.add(baseWall);
+
+      // Cung điện gỗ sơn son đỏ & mái Hoàng lưu ly vàng rực
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(12.5, 4.2, 6.5), redMat);
+      hall.position.set(0, 4.3, -4.5);
+      sceneGroup.add(hall);
+
+      const roofLow = new THREE.Mesh(new THREE.ConeGeometry(10.5, 2.2, 4), yellowRoofMat);
+      roofLow.rotation.y = Math.PI / 4;
+      roofLow.position.set(0, 7.2, -4.5);
+      const roofHigh = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.4, 4), yellowRoofMat);
+      roofHigh.rotation.y = Math.PI / 4;
+      roofHigh.position.set(0, 9.2, -4.5);
+      sceneGroup.add(roofLow, roofHigh);
+
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.6, 1.0),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('CỐ ĐÔ HUẾ - DI SẢN', '#7f1d1d', '#fde047') })
+      );
+      sign.position.set(0, 5.4, -1.2);
+      sceneGroup.add(sign);
+
+      // Cửu Đỉnh / Vạc đồng cổ đặt trang trọng giữa sân Đại Triều
+      const urn = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.85, 1.6, 14), new THREE.MeshStandardMaterial({ color: 0x78350f, metalness: 0.65, roughness: 0.35 }));
+      urn.position.set(0, 1.1, 5.2);
+      const urnRim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.1, 8, 20), goldMat);
+      urnRim.rotation.x = Math.PI / 2;
+      urnRim.position.set(0, 1.9, 5.2);
+      sceneGroup.add(urn, urnRim);
+
+      // Đèn lồng cung đình vàng-đỏ lung linh
+      [-4.2, 4.2].forEach(lx => {
+        sceneGroup.add(createLantern(lx, 4.2, 3.5, 0xf59e0b));
+        sceneGroup.add(createLantern(lx, 4.2, 10.5, 0xdc2626));
+      });
+      sceneGroup.add(createTree(-12, 4, 1.25), createTree(-11, -8, 1.3));
+    }
+
+    // 5. KIẾN TRÚC 3D: LỄ HỘI CỒNG CHIÊNG & NHÀ DÀI Ê ĐÊ (ĐẮK LẮK)
+    function buildDakLakVillage() {
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c2c16, roughness: 0.9 });
+      const thatchMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.95 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.25 });
+
+      // NHÀ DÀI TRUYỀN THỐNG NGƯỜI Ê ĐÊ (z = -6.5)
+      const houseGrp = new THREE.Group();
+      houseGrp.position.set(0, 0, -6.5);
+      // Cột sàn nâng nhà cao khỏi mặt đất
+      for (let x = -7.5; x <= 7.5; x += 2.5) {
+        [-2.2, 2.2].forEach(z => {
+          const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.8, 8), woodMat);
+          stilt.position.set(x, 0.9, z);
+          houseGrp.add(stilt);
+        });
+      }
+      // Sàn gỗ và thân nhà dài
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(17, 0.35, 5.6), woodMat);
+      deck.position.y = 1.8;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.2, 4.6), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
+      body.position.y = 3.0;
+      // Mái tranh dốc hình lăng trụ đặc trưng
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 17.5, 3), thatchMat);
+      roof.rotation.z = Math.PI / 2;
+      roof.rotation.x = Math.PI / 6;
+      roof.position.y = 4.9;
+      // Cầu thang gỗ truyền thống phía trước
+      const stair = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.6, 0.25), woodMat);
+      stair.rotation.x = -0.7;
+      stair.position.set(0, 0.9, 3.6);
+      houseGrp.add(deck, body, roof, stair);
+      sceneGroup.add(houseGrp);
+
+      // BẾP LỬA TRUNG TÂM & ÁNH SÁNG BẬP BÙNG (z = 1.5)
+      for (let i = 0; i < 6; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.0, 8), woodMat);
+        log.position.set(0, 0.2, 1.5);
+        log.rotation.z = Math.PI / 2;
+        log.rotation.y = (i * Math.PI) / 3;
+        sceneGroup.add(log);
+      }
+      const flame1 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.85, 2.0, 8),
+        new THREE.MeshBasicMaterial({ color: 0xf97316 })
+      );
+      flame1.position.set(0, 1.1, 1.5);
+      const flame2 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.5, 1.4, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      flame2.position.set(0, 0.95, 1.5);
+      const fireLight = new THREE.PointLight(0xff7b00, 2.2, 22);
+      fireLight.position.set(0, 2.2, 1.5);
+      sceneGroup.add(flame1, flame2, fireLight);
+      animatedObjects.push({ type: 'fire', mesh: flame1, light: fireLight });
+      animatedObjects.push({ type: 'fire', mesh: flame2 });
+
+      // DÀN CỒNG CHIÊNG ĐỒNG THAU TREO QUANH SÂN LỄ HỘI
+      const gongFrame = new THREE.Group();
+      gongFrame.position.set(-4.2, 0, 1.2);
+      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 8), woodMat);
+      postL.position.set(-1.8, 1.6, 0);
+      const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 8), woodMat);
+      postR.position.set(1.8, 1.6, 0);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.0, 8), woodMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 3.0, 0);
+      gongFrame.add(postL, postR, bar);
+      // 3 chiếc cồng chiêng lớn nhỏ
+      [-1.0, 0, 1.0].forEach((gx, i) => {
+        const radius = 0.55 - i * 0.08;
+        const gong = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.12, 22), bronzeMat);
+        gong.rotation.x = Math.PI / 2;
+        gong.position.set(gx, 2.0, 0);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.3, 12, 12), bronzeMat);
+        knob.position.set(gx, 2.0, 0.08);
+        gongFrame.add(gong, knob);
+      });
+      gongFrame.rotation.y = 0.45;
+      sceneGroup.add(gongFrame);
+
+      // CÂY NÊU CAO VÚT TRANG TRÍ TUA RUA RỰC RỠ (x = 6.2, z = 4.5)
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 9.2, 8), new THREE.MeshStandardMaterial({ color: 0xca8a04 }));
+      pole.position.set(6.2, 4.6, 4.5);
+      const decoTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+      decoTop.position.set(6.2, 8.8, 4.5);
+      const decoMid = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.1, 8, 16), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+      decoMid.rotation.x = Math.PI / 2;
+      decoMid.position.set(6.2, 7.2, 4.5);
+      sceneGroup.add(pole, decoTop, decoMid);
+
+      // Rừng đại ngàn bao quanh
+      [[-13, 6], [13, 6], [-14, -5], [14, -5], [-10, -14], [10, -14]].forEach(([x, z]) => {
+        sceneGroup.add(createTree(x, z, 1.35, true));
+      });
+    }
+
+    /**
+     * Di chuyển mượt camera tới điểm đứng (Waypoint) được chọn
+     */
+    function moveToWaypoint(index) {
+      const province = getCurrentProvince();
+      if (!province || !province.waypoints[index]) return;
+      appState.currentWaypointIndex = index;
+
+      const wp = province.waypoints[index];
+      camCtrl.targetPos.set(wp.camPos[0], wp.camPos[1], wp.camPos[2]);
+
+      // Tính góc Yaw/Pitch hướng về điểm nhìn mặc định của khu vực đó
+      const dx = wp.lookAt[0] - wp.camPos[0];
+      const dy = wp.lookAt[1] - wp.camPos[1];
+      const dz = wp.lookAt[2] - wp.camPos[2];
+      const horizDist = Math.sqrt(dx * dx + dz * dz);
+      camCtrl.targetYaw = Math.atan2(-dx, -dz);
+      camCtrl.targetPitch = Math.atan2(dy, horizDist);
+
+      // Cập nhật giao diện tên khu vực & nút đang chọn
+      document.getElementById('viewportWaypointName').textContent = `Vị trí: ${wp.name}`;
+      renderWaypointButtons();
+    }
+
+    /**
+     * Chuyển đổi giữa chế độ Kiến trúc 3D và Ảnh 360° Thực tế (VR Panorama / Street View)
+     */
+    function switchViewMode(mode) {
+      appState.viewMode = mode;
+      const province = getCurrentProvince();
+      const override = appState.customOverrides[province.id] || {};
+      const streetViewUrl = override.streetViewUrl || province.streetViewUrl;
+      const panoramaUrl = override.panoramaUrl || province.panoramaImageUrl;
+
+      const btn3D = document.getElementById('btnMode3D');
+      const btn360 = document.getElementById('btnMode360');
+      const svContainer = document.getElementById('streetViewContainer');
+      const svIframe = document.getElementById('streetViewIframe');
+      const vrBanner = document.getElementById('vrDemoBanner');
+      const wpBar = document.getElementById('waypointBar');
+      const hsOverlay = document.getElementById('hotspotsOverlay');
+
+      if (mode === '3d') {
+        btn3D.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer bg-gradient-to-r from-son-600 to-dong-600 text-white shadow';
+        btn360.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer text-amber-100/80 hover:text-white';
+
+        svContainer.classList.add('hidden');
+        svIframe.src = '';
+        vrBanner.classList.add('hidden');
+        wpBar.classList.remove('hidden');
+        hsOverlay.classList.remove('hidden');
+
+        sceneGroup.visible = true;
+        panoramaMesh.visible = false;
+        moveToWaypoint(appState.currentWaypointIndex);
+      } else {
+        btn360.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer bg-gradient-to-r from-ngoc-600 to-ngoc-700 text-white shadow';
+        btn3D.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer text-amber-100/80 hover:text-white';
+
+        wpBar.classList.add('hidden');
+        hsOverlay.classList.add('hidden');
+        closeHotspotCard();
+
+        if (streetViewUrl) {
+          // Ưu tiên hiển thị Google Maps Street View / VR360 Embed nếu người dùng đã dán
+          svIframe.src = streetViewUrl;
+          svContainer.classList.remove('hidden');
+          vrBanner.classList.add('hidden');
+          document.getElementById('viewportWaypointName').textContent = 'Chế độ: Google Street View / VR360 Thực tế';
+        } else {
+          // Hiển thị quả cầu Panorama 360° trong Three.js
+          svContainer.classList.add('hidden');
+          svIframe.src = '';
+          sceneGroup.visible = false;
+          panoramaMesh.visible = true;
+
+          // Đặt camera ngay tâm quả cầu 360°
+          camCtrl.currentPos.set(0, 0, 0);
+          camCtrl.targetPos.set(0, 0, 0);
+          camCtrl.targetYaw = 0;
+          camCtrl.targetPitch = 0;
+
+          if (panoramaUrl) {
+            // Tải ảnh 360° thật người dùng nạp vào
+            const loader = new THREE.TextureLoader();
+            loader.load(
+              panoramaUrl,
+              (tex) => {
+                panoramaMesh.material.map = tex;
+                panoramaMesh.material.needsUpdate = true;
+                vrBanner.classList.add('hidden');
+                document.getElementById('viewportWaypointName').textContent = 'Chế độ: Ảnh 360° Thực tế đã nạp';
+              },
+              undefined,
+              () => {
+                // Dự phòng nếu ảnh lỗi
+                panoramaMesh.material.map = createProceduralPanoramaTexture(province);
+                panoramaMesh.material.needsUpdate = true;
+                vrBanner.classList.remove('hidden');
+              }
+            );
+          } else {
+            // Tạo ảnh Panorama 360° mô phỏng rõ nét + hiện gợi ý nạp ảnh thật
+            panoramaMesh.material.map = createProceduralPanoramaTexture(province);
+            panoramaMesh.material.needsUpdate = true;
+            vrBanner.classList.remove('hidden');
+            document.getElementById('viewportWaypointName').textContent = 'Chế độ: Toàn cảnh 360° VR (Chưa nạp ảnh thật)';
+          }
+        }
+      }
+    }
+
+    /**
+     * Phóng to / Thu nhỏ góc nhìn Camera
+     */
+    function zoomCamera(delta) {
+      camCtrl.targetFov = Math.max(30, Math.min(82, camCtrl.targetFov + delta));
+    }
+
+    function toggleAutoRotate() {
+      appState.autoRotate = !appState.autoRotate;
+      const btn = document.getElementById('btnAutoRotate');
+      if (appState.autoRotate) {
+        btn.classList.add('bg-dong-500', 'text-son-900');
+        btn.classList.remove('bg-stone-700/80', 'text-amber-100');
+      } else {
+        btn.classList.remove('bg-dong-500', 'text-son-900');
+        btn.classList.add('bg-stone-700/80', 'text-amber-100');
+      }
+    }
+
+    function resetCameraView() {
+      camCtrl.targetFov = 58;
+      if (appState.viewMode === '3d') {
+        moveToWaypoint(appState.currentWaypointIndex);
+      } else {
+        camCtrl.targetYaw = 0;
+        camCtrl.targetPitch = 0;
+      }
+    }
+
+    /**
+     * Chiếu tọa độ 3D của các Điểm nóng (Hotspots) sang vị trí 2D trên màn hình
+     */
+    function updateHotspots2DPositions() {
+      if (appState.viewMode !== '3d') return;
+      const container = document.getElementById('threeCanvasContainer');
+      const overlay = document.getElementById('hotspotsOverlay');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const province = getCurrentProvince();
+
+      province.hotspots.forEach(hs => {
+        const el = document.getElementById(`hs-btn-${hs.id}`);
+        if (!el) return;
+        const vec = new THREE.Vector3(hs.pos[0], hs.pos[1], hs.pos[2]);
+        vec.project(camera);
+
+        // Ẩn nếu điểm nóng nằm phía sau lưng camera (z > 1)
+        if (vec.z > 1) {
+          el.style.display = 'none';
+        } else {
+          const x = (vec.x * 0.5 + 0.5) * w;
+          const y = (-(vec.y * 0.5) + 0.5) * h;
+          el.style.display = 'flex';
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        }
+      });
+    }
+
+    /**
+     * Vòng lặp hoạt ảnh chính (Chạy sau window.onload)
+     */
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = performance.now() * 0.001;
+
+      // Tự xoay nhẹ nếu bật
+      if (appState.autoRotate && !camCtrl.isDragging) {
+        camCtrl.targetYaw += 0.0035;
+      }
+
+      // Nội suy mượt Camera (Lerp) giúp di chuyển đi bộ & xoay cực êm
+      camCtrl.yaw += (camCtrl.targetYaw - camCtrl.yaw) * 0.1;
+      camCtrl.pitch += (camCtrl.targetPitch - camCtrl.pitch) * 0.1;
+      camCtrl.currentPos.lerp(camCtrl.targetPos, 0.075);
+
+      if (Math.abs(camera.fov - camCtrl.targetFov) > 0.05) {
+        camera.fov += (camCtrl.targetFov - camera.fov) * 0.12;
+        camera.updateProjectionMatrix();
+      }
+
+      camera.position.copy(camCtrl.currentPos);
+      // Tính điểm nhìn phía trước theo góc Yaw/Pitch
+      const lookTarget = new THREE.Vector3(
+        camera.position.x - Math.sin(camCtrl.yaw) * Math.cos(camCtrl.pitch),
+        camera.position.y + Math.sin(camCtrl.pitch),
+        camera.position.z - Math.cos(camCtrl.yaw) * Math.cos(camCtrl.pitch)
+      );
+      camera.lookAt(lookTarget);
+
+      // Hoạt ảnh cho các chi tiết 3D (đèn lồng, thuyền, lửa, khói, điểm bước chân)
+      animatedObjects.forEach(item => {
+        if (item.type === 'waypoint') {
+          const s = 0.92 + Math.sin(t * 3.2 + item.offset) * 0.16;
+          item.mesh.scale.set(s, s, 1);
+        } else if (item.type === 'lantern') {
+          item.mesh.rotation.z = Math.sin(t * 2.0 + item.offset) * 0.08;
+        } else if (item.type === 'boat') {
+          item.mesh.position.y = item.baseY + Math.sin(t * 1.8) * 0.08;
+          item.mesh.rotation.z = Math.sin(t * 1.3) * 0.035;
+        } else if (item.type === 'fire') {
+          const s = 0.88 + Math.sin(t * 12 + (item.light ? 0 : 2)) * 0.18;
+          item.mesh.scale.set(1, s, 1);
+          if (item.light) item.light.intensity = 1.9 + Math.sin(t * 14) * 0.45;
+        } else if (item.type === 'smoke') {
+          const cycle = (t * 0.45 + item.offset) % 1.8;
+          item.mesh.position.y = item.baseY + cycle * 1.3;
+          item.mesh.material.opacity = Math.max(0, 0.42 - cycle * 0.23);
+        }
+      });
+
+      renderer.render(scene, camera);
+      updateHotspots2DPositions();
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('threeCanvasContainer');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    /*************************************************************************
+     * PHẦN 4: HỆ THỐNG ÂM NHẠC TRUYỀN THỐNG (WEB AUDIO API NGŨ CUNG + MP3)
+     *************************************************************************/
+    let audioCtx = null;
+    let masterGain = null;
+    let synthTimer = null;
+    let stepCounter = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = appState.volume;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    /**
+     * Tạo một nốt nhạc cụ truyền thống bằng Web Audio API
+     */
+    function playSynthNote(freq, duration, type = 'triangle', gainLevel = 0.25, isGong = false) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      if (isGong) {
+        // Tạo âm sắc đồng thau ngân vang cho Cồng chiêng Tây Nguyên / Trống đồng
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 1.47, now); // Họa âm kim loại
+        const g2 = audioCtx.createGain();
+        g2.gain.setValueAtTime(gainLevel * 0.4, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.8);
+        osc2.connect(g2);
+        g2.connect(masterGain);
+        osc2.start(now);
+        osc2.stop(now + duration);
+      }
+
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(gainLevel, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
+
+    function playDrumBeat(pitch = 95, gainLevel = 0.35) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+      g.gain.setValueAtTime(gainLevel, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+
+    /**
+     * Phát vòng lặp giai điệu đặc trưng từng vùng miền
+     */
+    function startTraditionalSynth(style) {
+      stopTraditionalSynth();
+      ensureAudioContext();
+      stepCounter = 0;
+
+      // Giai điệu ngũ cung đặc trưng cho 5 vùng
+      const patterns = {
+        // An Giang - Đờn ca tài tử (Đàn tranh / Đàn kìm)
+        nambo: {
+          tempo: 420,
+          notes: [293.66, 329.63, 440, 392, 440, 523.25, 440, 392, 329.63, 293.66, 392, 440, 587.33, 523.25, 440, 329.63],
+          play: (f, i) => {
+            playSynthNote(f, 0.75, 'triangle', 0.22);
+            if (i % 4 === 0) playSynthNote(f / 2, 1.0, 'sine', 0.16);
+          }
+        },
+        // Phú Thọ - Trống đồng & Hát Xoan
+        phutho: {
+          tempo: 460,
+          notes: [261.63, 329.63, 392, 440, 392, 329.63, 261.63, 293.66, 329.63, 392, 523.25, 440, 392, 329.63, 293.66, 261.63],
+          play: (f, i) => {
+            if (i % 2 === 0) playDrumBeat(105, 0.32);
+            playSynthNote(f, 0.55, 'sine', 0.2);
+          }
+        },
+        // Bắc Ninh - Sáo trúc Dân ca Quan họ
+        quanho: {
+          tempo: 480,
+          notes: [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440, 523.25, 659.25, 587.33, 523.25, 440, 392, 440, 523.25],
+          play: (f, i) => {
+            playSynthNote(f, 0.85, 'sine', 0.18);
+            if (i % 4 === 0) playSynthNote(f / 2, 1.2, 'triangle', 0.1);
+          }
+        },
+        // Huế - Nhã nhạc cung đình trang trọng
+        hue: {
+          tempo: 560,
+          notes: [293.66, 392, 440, 523.25, 440, 392, 329.63, 293.66, 392, 440, 587.33, 523.25, 440, 392, 329.63, 293.66],
+          play: (f, i) => {
+            playSynthNote(f, 1.1, 'triangle', 0.2);
+            if (i % 4 === 0) playSynthNote(f * 2, 1.3, 'sine', 0.12, true); // Tiếng biên chung
+            if (i % 4 === 2) playDrumBeat(85, 0.24);
+          }
+        },
+        // Đắk Lắk - Cồng chiêng Tây Nguyên rộn ràng
+        taynguyen: {
+          tempo: 360,
+          notes: [196, 246.94, 293.66, 329.63, 293.66, 246.94, 196, 293.66, 392, 329.63, 293.66, 246.94],
+          play: (f, i) => {
+            playSynthNote(f, 1.05, 'sine', 0.24, true); // Chiêng ngân
+            if (i % 3 === 0) playSynthNote(130.81, 1.4, 'sine', 0.28, true); // Cồng mẹ trầm
+            if (i % 2 === 1) playDrumBeat(110, 0.22);
+          }
+        }
+      };
+
+      const cfg = patterns[style] || patterns.nambo;
+      const tick = () => {
+        if (!appState.isMusicPlaying) return;
+        const note = cfg.notes[stepCounter % cfg.notes.length];
+        cfg.play(note, stepCounter);
+        stepCounter++;
+      };
+      tick();
+      synthTimer = setInterval(tick, cfg.tempo);
+    }
+
+    function stopTraditionalSynth() {
+      if (synthTimer) {
+        clearInterval(synthTimer);
+        synthTimer = null;
+      }
+    }
+
+    /**
+     * Phát nhạc (tự động ưu tiên file MP3 thật nếu đã nạp, ngược lại dùng nhạc ngũ cung Web Audio)
+     */
+    function startMusicForCurrentProvince() {
+      const province = getCurrentProvince();
+      const override = appState.customOverrides[province.id] || {};
+      const audioUrl = override.audioUrl || province.customAudioUrl;
+      const audioEl = document.getElementById('customAudioPlayer');
+
+      stopTraditionalSynth();
+      audioEl.pause();
+      audioEl.currentTime = 0;
+
+      appState.isMusicPlaying = true;
+      updateMusicUI();
+
+      if (audioUrl) {
+        audioEl.src = audioUrl;
+        audioEl.volume = appState.volume;
+        audioEl.play().catch(() => {
+          // Dự phòng sang nhạc ngũ cung nếu file MP3 lỗi
+          startTraditionalSynth(province.musicStyle);
+        });
+      } else {
+        startTraditionalSynth(province.musicStyle);
+      }
+    }
+
+    function stopMusic() {
+      appState.isMusicPlaying = false;
+      stopTraditionalSynth();
+      const audioEl = document.getElementById('customAudioPlayer');
+      audioEl.pause();
+      updateMusicUI();
+    }
+
+    function toggleMusic() {
+      if (appState.isMusicPlaying) {
+        stopMusic();
+      } else {
+        startMusicForCurrentProvince();
+      }
+    }
+
+    function updateVolume(val) {
+      appState.volume = Number(val) / 100;
+      if (masterGain) masterGain.gain.value = appState.volume;
+      const audioEl = document.getElementById('customAudioPlayer');
+      if (audioEl) audioEl.volume = appState.volume;
+    }
+
+    function updateMusicUI() {
+      const province = getCurrentProvince();
+      const override = appState.customOverrides[province.id] || {};
+      const hasCustomAudio = Boolean(override.audioUrl || province.customAudioUrl);
+
+      document.getElementById('musicPlayIcon').textContent = appState.isMusicPlaying ? '⏸️' : '▶️';
+      document.getElementById('musicTitle').textContent = province.musicTitle;
+      document.getElementById('musicSubtitle').textContent = override.audioFileName
+        ? `Đang dùng file âm thanh thật: ${override.audioFileName}`
+        : province.musicSubtitle;
+      document.getElementById('musicSourceBadge').textContent = hasCustomAudio
+        ? '🎵 Nhạc thu âm thật (MP3)'
+        : '🎼 Ngũ cung mô phỏng';
+
+      const vis = document.getElementById('musicVisualizer');
+      if (appState.isMusicPlaying) vis.classList.add('playing');
+      else vis.classList.remove('playing');
+    }
+
+    /**
+     * Âm thanh chúc mừng ngắn khi mở khóa Huy hiệu văn hóa
+     */
+    function playVictoryFanfare() {
+      try {
+        ensureAudioContext();
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          setTimeout(() => playSynthNote(freq, 0.45, 'triangle', 0.25), idx * 110);
+        });
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * PHẦN 5: GIỌNG ĐỌC THUYẾT MINH TIẾNG VIỆT (WEB SPEECH API)
+     *************************************************************************/
+    function speakVietnameseText(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Trình duyệt của bạn chưa hỗ trợ đọc giọng nói tự động.', '⚠️');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'vi-VN';
+      utter.rate = 0.95; // Tốc độ vừa phải cho học sinh tiểu học dễ nghe
+      utter.pitch = 1.05;
+
+      // Tìm giọng tiếng Việt nếu máy có cài đặt sẵn
+      const voices = window.speechSynthesis.getVoices();
+      const viVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('vi'));
+      if (viVoice) utter.voice = viVoice;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakCurrentHotspot() {
+      if (!appState.activeHotspot) return;
+      speakVietnameseText(`${appState.activeHotspot.title}. ${appState.activeHotspot.desc}`);
+      showToast('Đang đọc thuyết minh tiếng Việt...', '🔊');
+    }
+
+    function speakFestivalSummary() {
+      const p = getCurrentProvince();
+      speakVietnameseText(`${p.festivalName}, tại ${p.location}. Thời gian: ${p.time}. ${p.summary}`);
+      showToast('Đang đọc tóm tắt lễ hội...', '🔊');
+    }
+
+    /*************************************************************************
+     * PHẦN 6: HIỂN THỊ GIAO DIỆN, CHUYỂN TỈNH & TƯƠNG TÁC ĐIỂM NÓNG
+     *************************************************************************/
+    function getCurrentProvince() {
+      return PROVINCE_DATA.find(p => p.id === appState.currentProvinceId) || PROVINCE_DATA[0];
+    }
+
+    /**
+     * Render thanh Tab các tỉnh thành
+     */
+    function renderProvinceTabs() {
+      const container = document.getElementById('provinceTabsContainer');
+      container.innerHTML = '';
+
+      PROVINCE_DATA.forEach(p => {
+        const isActive = p.id === appState.currentProvinceId;
+        const isEarned = appState.earnedBadges.has(p.id);
+        const btn = document.createElement('button');
+        btn.onclick = () => selectProvince(p.id, true);
+        btn.className = isActive
+          ? 'shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-son-600 to-dong-600 text-white shadow-md border-2 border-dong-400 font-display font-extrabold text-xs sm:text-sm transition transform scale-[1.02] cursor-pointer'
+          : 'shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white hover:bg-amber-50 text-stone-700 border border-dong-500/30 font-display font-bold text-xs sm:text-sm transition cursor-pointer shadow-sm';
+
+        btn.innerHTML = `
+          <span class="text-base sm:text-lg">${p.icon}</span>
+          <div class="text-left leading-tight">
+            <div class="flex items-center gap-1">
+              <span>${p.name}</span>
+              ${isEarned ? '<span title="Đã nhận huy hiệu">🏅</span>' : ''}
+            </div>
+            <div class="text-[10px] isActive?'text-amber-100':'text-stone-400'font-bold">{p.region}</div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    /**
+     * Chọn một Tỉnh/Thành phố để tham quan
+     */
+    function selectProvince(provinceId, userTriggered = false) {
+      stopSpeech();
+      closeHotspotCard();
+      appState.currentProvinceId = provinceId;
+      appState.currentWaypointIndex = 0;
+
+      const p = getCurrentProvince();
+      renderProvinceTabs();
+      renderProvinceInfoPanel(p);
+      renderHotspotMarkers(p);
+      buildProvince3DScene(p);
+
+      // Cập nhật tên hiển thị trên khung 3D
+      document.getElementById('viewportIcon').textContent = p.icon;
+      document.getElementById('viewportTitle').textContent = p.festivalName;
+
+      // Duy trì chế độ xem hiện tại (3D hoặc 360°)
+      switchViewMode(appState.viewMode);
+
+      // Tự động phát nhạc truyền thống đặc trưng của tỉnh mới khi học sinh bấm chọn
+      if (userTriggered) {
+        startMusicForCurrentProvince();
+        showToast(`Chào mừng đến với ${p.name} – ${p.festivalName}!`, p.icon);
+      } else {
+        updateMusicUI();
+      }
+    }
+
+    /**
+     * Cập nhật bảng thông tin lễ hội bên phải
+     */
+    function renderProvinceInfoPanel(p) {
+      document.getElementById('infoRegionBadge').textContent = `${p.region} • ${p.name}`;
+      document.getElementById('infoFestivalName').textContent = p.festivalName;
+      document.getElementById('infoTime').textContent = p.time;
+      document.getElementById('infoLocation').textContent = p.location;
+      document.getElementById('infoSummary').textContent = p.summary;
+      document.getElementById('quizBadgePreviewName').textContent = p.badgeName;
+
+      const unescoBox = document.getElementById('infoUnescoBox');
+      if (p.unesco) {
+        unescoBox.classList.remove('hidden');
+        document.getElementById('infoUnescoText').textContent = p.unesco;
+      } else {
+        unescoBox.classList.add('hidden');
+      }
+
+      const earnedBadge = document.getElementById('infoEarnedBadge');
+      if (appState.earnedBadges.has(p.id)) earnedBadge.classList.remove('hidden');
+      else earnedBadge.classList.add('hidden');
+
+      // Danh sách nút truy cập nhanh các điểm nhấn trong không gian 3D
+      const quickList = document.getElementById('hotspotQuickList');
+      quickList.innerHTML = '';
+      p.hotspots.forEach(hs => {
+        const b = document.createElement('button');
+        b.onclick = () => focusAndOpenHotspot(hs);
+        b.className = 'flex items-center gap-1.5 text-left p-2 rounded-xl bg-giaydo-50 hover:bg-amber-100 border border-dong-500/25 text-xs font-bold text-stone-700 transition cursor-pointer';
+        b.innerHTML = `<span class="text-base shrink-0">hs.icon</span><spanclass="line-clamp-2leading-tight">{hs.title}</span>`;
+        quickList.appendChild(b);
+      });
+    }
+
+    /**
+     * Tạo các nút điểm nóng (3D Hotspots) chiếu trên màn hình Canvas
+     */
+    function renderHotspotMarkers(p) {
+      const overlay = document.getElementById('hotspotsOverlay');
+      overlay.innerHTML = '';
+
+      p.hotspots.forEach(hs => {
+        const btn = document.createElement('button');
+        btn.id = `hs-btn-${hs.id}`;
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openHotspotCard(hs);
+        };
+        btn.className = 'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-gradient-to-br from-son-600 to-dong-500 text-white border-2 border-amber-200 shadow-lg flex items-center justify-center font-display font-extrabold text-sm cursor-pointer hotspot-pulse hover:scale-110 transition';
+        btn.title = hs.title;
+        btn.innerHTML = `<span>i</span>`;
+        overlay.appendChild(btn);
+      });
+    }
+
+    /**
+     * Thanh nút đi bộ giữa các khu vực (Waypoints)
+     */
+    function renderWaypointButtons() {
+      const p = getCurrentProvince();
+      const container = document.getElementById('waypointButtonsContainer');
+      container.innerHTML = '';
+      p.waypoints.forEach((wp, idx) => {
+        const active = idx === appState.currentWaypointIndex;
+        const btn = document.createElement('button');
+        btn.onclick = () => moveToWaypoint(idx);
+        btn.className = active
+          ? 'shrink-0 px-3 py-1.5 rounded-xl bg-dong-400 text-son-900 font-extrabold text-xs shadow cursor-pointer transition'
+          : 'shrink-0 px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-100 font-bold text-xs cursor-pointer transition border border-white/10';
+        btn.textContent = wp.name;
+        container.appendChild(btn);
+      });
+    }
+
+    /**
+     * Mở thẻ thông tin Điểm nóng & xoay nhẹ camera hướng về hiện vật đó
+     */
+    function focusAndOpenHotspot(hs) {
+      if (appState.viewMode !== '3d') {
+        switchViewMode('3d');
+      }
+      // Xoay camera nhìn thẳng về phía hiện vật
+      const dx = hs.pos[0] - camCtrl.currentPos.x;
+      const dy = hs.pos[1] - camCtrl.currentPos.y;
+      const dz = hs.pos[2] - camCtrl.currentPos.z;
+      const horiz = Math.sqrt(dx * dx + dz * dz);
+      camCtrl.targetYaw = Math.atan2(-dx, -dz);
+      camCtrl.targetPitch = Math.max(-0.5, Math.min(0.65, Math.atan2(dy, horiz)));
+
+      openHotspotCard(hs);
+    }
+
+    function openHotspotCard(hs) {
+      appState.activeHotspot = hs;
+      document.getElementById('hotspotCardIcon').textContent = hs.icon;
+      document.getElementById('hotspotCardTitle').textContent = hs.title;
+      document.getElementById('hotspotCardDesc').textContent = hs.desc;
+      document.getElementById('hotspotCard').classList.remove('hidden');
+    }
+
+    function closeHotspotCard() {
+      stopSpeech();
+      appState.activeHotspot = null;
+      document.getElementById('hotspotCard').classList.add('hidden');
+    }
+
+    /*************************************************************************
+     * PHẦN 7: TRẠM ĐỐ VUI STEM (MINI-QUIZ) & BỘ SƯU TẬP HUY HIỆU
+     *************************************************************************/
+    let quizAnswers = [];
+
+    function openQuizModal() {
+      const p = getCurrentProvince();
+      quizAnswers = new Array(p.quiz.length).fill(null);
+      document.getElementById('quizModalTitle').textContent = `Thử tài Khám phá: ${p.name}`;
+      renderQuizContent(p);
+      document.getElementById('quizModal').classList.remove('hidden');
+    }
+
+    function renderQuizContent(p) {
+      const body = document.getElementById('quizModalBody');
+      let html = `<div class="space-y-4">`;
+
+      p.quiz.forEach((q, qIdx) => {
+        html += `
+          <div class="bg-white rounded-2xl p-3.5 border border-dong-500/30 shadow-sm">
+            <div class="font-display font-extrabold text-son-800 text-sm mb-2.5">
+              Câu ${qIdx + 1}: ${q.question}
+            </div>
+            <div class="grid grid-cols-1 gap-2">
+              ${q.options.map((opt, oIdx) => `
+                <button id="q-qIdx-opt-{oIdx}" onclick="selectQuizOption(${qIdx}, ${oIdx})"
+                  class="text-left px-3 py-2 rounded-xl border border-stone-200 hover:border-dong-500 hover:bg-amber-50 text-xs sm:text-sm font-bold text-stone-700 transition cursor-pointer">
+                  ${String.fromCharCode(65 + oIdx)}. ${opt}
+                </button>
+              `).join('')}
+            </div>
+            <div id="q-feedback-${qIdx}" class="hidden mt-2 text-xs font-bold p-2 rounded-xl"></div>
+          </div>
+        `;
+      });
+
+      html += `
+        <div id="quizResultBox" class="hidden rounded-2xl p-4 text-center"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="closeModal('quizModal')" class="px-4 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs cursor-pointer">Đóng</button>
+          <button id="btnSubmitQuiz" onclick="submitQuiz()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-son-600 to-dong-600 hover:from-son-500 hover:to-dong-500 text-white font-extrabold text-xs sm:text-sm shadow cursor-pointer">
+            ✨ Kiểm tra đáp án
+          </button>
+        </div>
+      </div>`;
+
+      body.innerHTML = html;
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      const p = getCurrentProvince();
+      quizAnswers[qIdx] = oIdx;
+      p.quiz[qIdx].options.forEach((_, i) => {
+        const el = document.getElementById(`q-qIdx-opt-{i}`);
+        if (i === oIdx) {
+          el.className = 'text-left px-3 py-2 rounded-xl border-2 border-son-600 bg-son-50 text-xs sm:text-sm font-extrabold text-son-800 transition cursor-pointer';
+        } else {
+          el.className = 'text-left px-3 py-2 rounded-xl border border-stone-200 hover:border-dong-500 hover:bg-amber-50 text-xs sm:text-sm font-bold text-stone-700 transition cursor-pointer';
+        }
+      });
+    }
+
+    function submitQuiz() {
+      const p = getCurrentProvince();
+      if (quizAnswers.includes(null)) {
+        showToast('Con hãy chọn đáp án cho cả 2 câu hỏi nhé!', '💡');
+        return;
+      }
+
+      let correctCount = 0;
+      p.quiz.forEach((q, qIdx) => {
+        const fb = document.getElementById(`q-feedback-${qIdx}`);
+        fb.classList.remove('hidden');
+        if (quizAnswers[qIdx] === q.correctIndex) {
+          correctCount++;
+          fb.className = 'mt-2 text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300';
+          fb.innerHTML = `✅ ${q.explain}`;
+        } else {
+          fb.className = 'mt-2 text-xs font-bold p-2.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-300';
+          fb.innerHTML = `❌ Chưa đúng rồi! Gợi ý: ${q.explain}`;
+        }
+      });
+
+      const resBox = document.getElementById('quizResultBox');
+      resBox.classList.remove('hidden');
+
+      if (correctCount === p.quiz.length) {
+        appState.earnedBadges.add(p.id);
+        updateBadgeCounter();
+        renderProvinceTabs();
+        renderProvinceInfoPanel(p);
+        playVictoryFanfare();
+
+        resBox.className = 'rounded-2xl p-4 text-center bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-dong-500 animate-pop';
+        resBox.innerHTML = `
+          <div class="text-4xl mb-1">${p.badgeIcon} 🎉</div>
+          <div class="font-display font-extrabold text-son-700 text-base">Xuất sắc! Con trả lời đúng 2/2 câu!</div>
+          <div class="text-xs sm:text-sm text-stone-700 font-bold mt-1">
+            Con đã mở khóa thành công <span class="text-ngoc-700">${p.badgeName}</span>!
+          </div>
+        `;
+      } else {
+        resBox.className = 'rounded-2xl p-3.5 text-center bg-amber-50 border border-dong-400';
+        resBox.innerHTML = `
+          <div class="font-display font-extrabold text-amber-800 text-sm">
+            Con đúng correctCount/{p.quiz.length} câu. Hãy đọc gợi ý và chọn lại để nhận Huy hiệu nhé!
+          </div>
+        `;
+      }
+    }
+
+    function updateBadgeCounter() {
+      document.getElementById('badgeCounterText').textContent = `${appState.earnedBadges.size} / ${PROVINCE_DATA.length}`;
+    }
+
+    function openBadgesModal() {
+      const grid = document.getElementById('badgesGrid');
+      grid.innerHTML = '';
+      PROVINCE_DATA.forEach(p => {
+        const earned = appState.earnedBadges.has(p.id);
+        const card = document.createElement('div');
+        card.className = earned
+          ? 'p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-yellow-100 border-2 border-dong-500 flex items-center gap-3 shadow-sm'
+          : 'p-3.5 rounded-2xl bg-stone-100 border border-stone-200 flex items-center gap-3 opacity-70';
+        card.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl ${earned ? 'bg-dong-400/30' : 'bg-stone-200 grayscale'} flex items-center justify-center text-2xl shrink-0">
+            ${p.badgeIcon}
+          </div>
+          <div class="leading-tight">
+            <div class="font-display font-extrabold text-sm earned?'text-son-800':'text-stone-500'">{p.badgeName}</div>
+            <div class="text-xs text-stone-600 font-semibold">${p.name} • ${p.festivalName}</div>
+            <div class="text-[11px] font-extrabold mt-1 ${earned ? 'text-ngoc-700' : 'text-stone-400'}">
+              ${earned ? '✅ Đã sưu tầm thành công' : '🔒 Chưa mở khóa (Làm đố vui để nhận)'}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      document.getElementById('badgesModal').classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * PHẦN 8: MODAL NẠP ẢNH 360° THỰC TẾ, STREET VIEW & NHẠC MP3
+     *************************************************************************/
+    function openCustomDataModal() {
+      const select = document.getElementById('customProvinceSelect');
+      select.innerHTML = '';
+      PROVINCE_DATA.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.icon} ${p.name} – ${p.festivalName}`;
+        if (p.id === appState.currentProvinceId) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      // Điền lại giá trị hiện có của tỉnh đang chọn
+      loadCustomModalFields(appState.currentProvinceId);
+      select.onchange = () => loadCustomModalFields(select.value);
+
+      document.getElementById('customDataModal').classList.remove('hidden');
+    }
+
+    function loadCustomModalFields(provinceId) {
+      const override = appState.customOverrides[provinceId] || {};
+      const p = PROVINCE_DATA.find(x => x.id === provinceId);
+      document.getElementById('inputPanoramaFile').value = '';
+      document.getElementById('inputAudioFile').value = '';
+      document.getElementById('inputStreetViewUrl').value = override.streetViewUrl || p.streetViewUrl || '';
+      document.getElementById('inputAudioUrl').value = (override.audioUrl && !override.audioUrl.startsWith('blob:')) ? override.audioUrl : (p.customAudioUrl || '');
+    }
+
+    /**
+     * Tách lấy URL sạch nếu người dùng dán cả thẻ <iframe src="..."> của Google Maps
+     */
+    function extractIframeSrc(rawInput) {
+      const trimmed = rawInput.trim();
+      if (!trimmed) return '';
+      const match = trimmed.match(/src=["']([^"']+)["']/i);
+      return match ? match[1] : trimmed;
+    }
+
+    function applyCustomData() {
+      const provinceId = document.getElementById('customProvinceSelect').value;
+      const panoFile = document.getElementById('inputPanoramaFile').files[0];
+      const svRaw = document.getElementById('inputStreetViewUrl').value;
+      const audioFile = document.getElementById('inputAudioFile').files[0];
+      const audioUrlInput = document.getElementById('inputAudioUrl').value.trim();
+
+      if (!appState.customOverrides[provinceId]) {
+        appState.customOverrides[provinceId] = {};
+      }
+      const ov = appState.customOverrides[provinceId];
+
+      let switchedTo360 = false;
+      if (panoFile) {
+        ov.panoramaUrl = URL.createObjectURL(panoFile);
+        ov.streetViewUrl = ''; // Ưu tiên ảnh 360° vừa tải lên
+        switchedTo360 = true;
+      }
+      if (svRaw.trim()) {
+        ov.streetViewUrl = extractIframeSrc(svRaw);
+        switchedTo360 = true;
+      }
+
+      if (audioFile) {
+        ov.audioUrl = URL.createObjectURL(audioFile);
+        ov.audioFileName = audioFile.name;
+      } else if (audioUrlInput) {
+        ov.audioUrl = audioUrlInput;
+        ov.audioFileName = 'Nhạc truyền thống từ URL';
+      }
+
+      closeModal('customDataModal');
+
+      // Nếu đang xem đúng tỉnh vừa cập nhật thì áp dụng ngay lập tức
+      if (provinceId !== appState.currentProvinceId) {
+        selectProvince(provinceId, false);
+      }
+      if (switchedTo360) {
+        switchViewMode('360');
+      }
+      if (audioFile || audioUrlInput) {
+        startMusicForCurrentProvince();
+      } else {
+        updateMusicUI();
+      }
+
+      showToast('Đã cập nhật dữ liệu 360° / âm thanh thực tế thành công!', '✅');
+    }
+
+    function resetCustomDataForSelected() {
+      const provinceId = document.getElementById('customProvinceSelect').value;
+      delete appState.customOverrides[provinceId];
+      loadCustomModalFields(provinceId);
+      if (provinceId === appState.currentProvinceId) {
+        switchViewMode(appState.viewMode);
+        if (appState.isMusicPlaying) startMusicForCurrentProvince();
+        else updateMusicUI();
+      }
+      showToast('Đã khôi phục dữ liệu mặc định cho tỉnh này.', '↩️');
+    }
+
+    function openGuideModal() {
+      document.getElementById('guideModal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(message, icon = '✨') {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    /*************************************************************************
+     * PHẦN 9: KHỞI CHẠY ỨNG DỤNG SAU KHI TẢI XONG TRANG (WINDOW.ONLOAD)
+     *************************************************************************/
+    window.onload = function () {
+      initThreeJS();
+      updateBadgeCounter();
+      selectProvince('angiang', false); // Mặc định mở Lễ hội Vía Bà Chúa Xứ An Giang
+      animate(); // Bắt đầu vòng lặp 3D
+    };
+  </script>
+</body>
+</html>
+
